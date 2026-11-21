@@ -38,8 +38,8 @@ function useDayPuzzle(mode: 'daily' | 'hard', day: DayInfo) {
 
 function statusLine(g: GameState | null, total: number | undefined) {
   if (!g) return null;
-  if (g.status === 'won') return `Solved in ${formatTime(g.elapsed)}${g.sparesUsed === 0 && g.hintsUsed === 0 ? ', spotless' : ''}`;
-  if (g.status === 'lost') return 'Came undone today';
+  if (g.status === 'won') return `Solved in ${formatTime(g.elapsed)} · ${g.moves ?? 0} moves`;
+  if (g.status === 'lost') return 'Answer revealed today';
   const placed = g.at.filter(Boolean).length;
   return placed > 0 ? `In progress · ${placed} of ${total ?? '?'} placed` : null;
 }
@@ -106,7 +106,7 @@ export function Home({ onPlay, onHelp, onStats, unlimitedTier, unlimitedLocked }
           <button className="btn btn-primary btn-big" onClick={() => onPlay('daily')}>
             {dailyDone ? 'See today’s board' : dGame?.landed.length ? 'Continue' : 'Play today’s board'}
           </button>
-          <p className="today-status">{statusLine(dGame, daily?.pieces.length) ?? 'Three spares. No timer pressure. One answer.'}</p>
+          <p className="today-status">{statusLine(dGame, daily?.pieces.length) ?? 'No limits. Move blocks as often as you like. One answer.'}</p>
         </div>
       </section>
 
@@ -140,7 +140,7 @@ export function Home({ onPlay, onHelp, onStats, unlimitedTier, unlimitedLocked }
               {kGame?.status === 'won'
                 ? `Untied in ${formatTime(kGame.elapsed)}${hardStreak > 1 ? ` · ${hardStreak} in a row` : ''}`
                 : kGame?.status === 'lost'
-                  ? 'It held this time. Back at midnight.'
+                  ? 'Answer revealed. A new one at midnight.'
                   : 'Same blocks, the most tangled layout of the day. No hints.'}
             </span>
           </span>

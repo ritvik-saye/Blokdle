@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { DayInfo } from '../engine/calendar';
-import { SPARES, UNLIMITED_TIERS } from '../engine/specs';
+import { UNLIMITED_TIERS } from '../engine/specs';
 import type { Puzzle, Tier } from '../engine/types';
-import type { GameState, Mode } from '../game/rules';
+import { isSpotless, type GameState, type Mode } from '../game/rules';
 import { pieceGlyph, shareText } from '../game/share';
 import { formatTime } from '../game/stats';
 import { savedGame } from '../game/useSession';
@@ -34,15 +34,13 @@ const GLYPH_CLASS: Record<string, string> = {
 export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onNext, onPlay, onStats }: Props) {
   const [copied, setCopied] = useState<'copied' | 'shared' | 'failed' | null>(null);
   const won = game.status === 'won';
-  const spotless = won && game.sparesUsed === 0 && game.hintsUsed === 0;
+  const spotless = isSpotless(puzzle, game);
 
-  const headline = won ? (spotless ? 'Spotless.' : 'Perfect fit.') : 'Came undone.';
+  const headline = won ? (spotless ? 'Spotless.' : 'Perfect fit.') : 'Here’s how it fits.';
   const sub = won
     ? spotless
-      ? 'Every piece landed right the first time.'
-      : game.sparesUsed === SPARES
-        ? 'Down to the wire, and it all fits.'
-        : 'Every block in its place.'
+      ? 'Every block placed once, never moved.'
+      : 'Every block in its place.'
     : 'The faded blocks show where everything belonged.';
 
   const share = async () => {
@@ -93,13 +91,6 @@ export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onNe
           <dd>
             {game.moves ?? 0}
             <small>/{puzzle.pieces.length}</small>
-          </dd>
-        </div>
-        <div>
-          <dt>Spares used</dt>
-          <dd>
-            {game.sparesUsed}
-            <small>/{SPARES}</small>
           </dd>
         </div>
         <div>

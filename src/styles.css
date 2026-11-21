@@ -15,7 +15,6 @@
   --hard-stitch: #f4efe6;
   --btn-bg: #221f1b;
   --btn-fg: #f8f4ec;
-  --spare: #221f1b;
   --scrim: rgba(28, 24, 19, 0.45);
   --display: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
   --sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -37,7 +36,6 @@
   --hard-stitch: #f2a93b;
   --btn-bg: #f2a93b;
   --btn-fg: #1b1916;
-  --spare: #f2a93b;
   --scrim: rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
@@ -863,50 +861,32 @@ kbd {
   min-height: 36px;
 }
 
-.spares {
+.placed {
   display: flex;
-  align-items: center;
-  gap: 9px;
+  align-items: baseline;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
 }
 
-.spares .label {
+.placed b {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.placed .of {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.placed .label {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
   margin-right: 3px;
-}
-
-.spare {
-  width: 13px;
-  height: 13px;
-  transform: rotate(45deg);
-  border: 2px solid var(--spare);
-  border-radius: 2px;
-  transition: background-color 0.25s;
-}
-
-.spare.is-full {
-  background: var(--spare);
-}
-
-.spare.is-cracking {
-  animation: crack 0.55s ease;
-}
-
-@keyframes crack {
-  0% {
-    transform: rotate(45deg) scale(1.5);
-    background: var(--accent);
-    border-color: var(--accent);
-  }
-  60% {
-    transform: rotate(45deg) scale(0.8);
-  }
-  100% {
-    transform: rotate(45deg);
-  }
 }
 
 .hint-btn {

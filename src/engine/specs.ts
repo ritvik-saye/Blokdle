@@ -55,5 +55,3 @@ export function looksGood(p: Puzzle): boolean {
 /** Unlimited difficulty choices. */
 export const UNLIMITED_TIERS: Tier[] = ['steady', 'tricky', 'fiendish'];
 
-/** Spare lifts per game. Uniform on purpose: "three spares" is the whole rule. */
-export const SPARES = 3;

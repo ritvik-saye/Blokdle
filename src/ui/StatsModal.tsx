@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { today } from '../engine/calendar';
-import { SPARES, UNLIMITED_TIERS } from '../engine/specs';
+import { UNLIMITED_TIERS } from '../engine/specs';
 import { TIERS, type Tier } from '../engine/types';
-import { combine, formatTime, liveStreak, loadStats, type ModeStats } from '../game/stats';
+import { combine, EXTRA_MOVE_LABELS, formatTime, liveStreak, loadStats, type ModeStats } from '../game/stats';
 import { Modal } from './Modal';
 import { tierLabel } from './TierMark';
 
@@ -75,20 +75,16 @@ export function StatsModal({ onClose, initial = 'daily' }: { onClose: () => void
           <dd>{s.bestTime !== null ? formatTime(s.bestTime) : '–'}</dd>
         </div>
         <div>
-          <dt>Average spares used</dt>
-          <dd>{s.won ? (s.dist.reduce((acc, v, i) => acc + v * i, 0) / s.won).toFixed(1) : '–'}</dd>
-        </div>
-        <div>
           <dt>Spotless solves</dt>
           <dd>{s.perfect}</dd>
         </div>
       </dl>
 
-      <h3 className="dist-title">Spares used per solve</h3>
+      <h3 className="dist-title">Extra moves per solve</h3>
       <div className="dist">
         {s.dist.map((v, i) => (
           <div className="dist-row" key={i}>
-            <span className="dist-key">{i === 0 ? 'None' : `${i} of ${SPARES}`}</span>
+            <span className="dist-key">{EXTRA_MOVE_LABELS[i]}</span>
             <span className="dist-bar">
               <i style={{ width: `${Math.max(v ? 8 : 0, (v / max) * 100)}%` }} />
               <b>{v}</b>
@@ -96,7 +92,7 @@ export function StatsModal({ onClose, initial = 'daily' }: { onClose: () => void
           </div>
         ))}
         <div className="dist-row is-lost">
-          <span className="dist-key">Undone</span>
+          <span className="dist-key">Revealed</span>
           <span className="dist-bar">
             <i style={{ width: `${Math.max(lost ? 8 : 0, (lost / max) * 100)}%` }} />
             <b>{lost}</b>

@@ -5,7 +5,7 @@ import { store } from './storage';
 export interface ModeStats {
   played: number;
   won: number;
-  /** Wins by spares used: index 0..3. */
+  /** Wins by extra moves beyond one per block: 0, 1–2, 3–5, 6+. */
   dist: number[];
   currentStreak: number;
   maxStreak: number;
@@ -89,13 +89,13 @@ export function recordResult(
   if (g.hintsUsed > 0) s.hinted++;
   if (won) {
     s.won++;
-    s.dist[Math.min(3, g.sparesUsed)]++;
+    s.dist[extraMovesBucket(g)]++;
     s.totalWinTime += g.elapsed;
     s.bestTime = s.bestTime === null ? g.elapsed : Math.min(s.bestTime, g.elapsed);
     const mv = g.moves ?? 0;
     s.totalWinMoves += mv;
     s.bestMoves = s.bestMoves === null ? mv : Math.min(s.bestMoves, mv);
-    if (g.sparesUsed === 0 && g.hintsUsed === 0) s.perfect++;
+    if ((g.moves ?? 0) <= g.at.length && g.hintsUsed === 0) s.perfect++;
   }
   if (opts.mode === 'unlimited') {
     s.currentStreak = won ? s.currentStreak + 1 : 0;
@@ -139,3 +139,11 @@ export function formatTime(ms: number): string {
   const s = total % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
 }
+
+/** Distribution bucket for a win: 0 = perfect, 1 = +1–2, 2 = +3–5, 3 = +6 or more. */
+export function extraMovesBucket(g: GameState): number {
+  const extra = (g.moves ?? 0) - g.at.length;
+  return extra <= 0 ? 0 : extra <= 2 ? 1 : extra <= 5 ? 2 : 3;
+}
+
+export const EXTRA_MOVE_LABELS = ['Perfect', '+1–2', '+3–5', '+6 or more'];
