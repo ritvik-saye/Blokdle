@@ -1821,3 +1821,43 @@ kbd {
     opacity: 0;
   }
 }
+
+/* ───────────── Community stats ───────────── */
+.community {
+  margin: -4px 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--paper-deep);
+  display: grid;
+  gap: 2px;
+}
+
+.community-rank {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.community-rank b {
+  color: var(--ok);
+  font-weight: 800;
+}
+
+:root[data-theme='hard'] .community-rank b {
+  color: var(--accent);
+}
+
+.community-avg {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.community-avg b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.community-loading {
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
