@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Tier } from './engine/types';
 import type { Mode } from './game/rules';
 import { handleCheckoutReturn, hasUnlimited } from './game/billing';
+import { flushPending } from './game/community';
 import { store } from './game/storage';
 import { Game } from './ui/Game';
 import { HelpModal } from './ui/HelpModal';
@@ -25,6 +26,11 @@ export default function App() {
   );
   const [unlocked, setUnlocked] = useState(hasUnlimited);
   const [thanks, setThanks] = useState(false);
+
+  // Send any results that couldn't be sent earlier (e.g. while offline).
+  useEffect(() => {
+    void flushPending();
+  }, []);
 
   // Coming back from Stripe checkout (or refreshing a monthly plan).
   useEffect(() => {

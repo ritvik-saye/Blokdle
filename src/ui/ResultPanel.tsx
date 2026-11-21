@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { DayInfo } from '../engine/calendar';
 import { UNLIMITED_TIERS } from '../engine/specs';
 import type { Puzzle, Tier } from '../engine/types';
 import { isSpotless, type GameState, type Mode } from '../game/rules';
 import { pieceGlyph, shareText } from '../game/share';
 import { formatTime } from '../game/stats';
+import { betterThanPercent, communityEnabled, fetchStats, levelKey, submitResult, type CommunityStats } from '../game/community';
 import { savedGame } from '../game/useSession';
 import { Countdown } from './Countdown';
 import { Icon } from './Icons';
@@ -34,6 +35,24 @@ const GLYPH_CLASS: Record<string, string> = {
 export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onNext, onPlay, onStats }: Props) {
   const [copied, setCopied] = useState<'copied' | 'shared' | 'failed' | null>(null);
   const won = game.status === 'won';
+  const level = levelKey(mode, puzzle.id, day?.number);
+  const [community, setCommunity] = useState<CommunityStats | null | 'loading'>(() =>
+    communityEnabled() && level ? 'loading' : null,
+  );
+
+  // Add this solve to everyone's totals, then compare.
+  useEffect(() => {
+    if (!level || !communityEnabled()) return;
+    let live = true;
+    (async () => {
+      if (won) await submitResult({ level, moves: game.moves ?? 0, timeMs: game.elapsed, hints: game.hintsUsed });
+      const s = await fetchStats(level, won ? (game.moves ?? 0) : Number.MAX_SAFE_INTEGER, won ? game.elapsed : Number.MAX_SAFE_INTEGER);
+      if (live) setCommunity(s);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [level, won]); // eslint-disable-line react-hooks/exhaustive-deps
   const spotless = isSpotless(puzzle, game);
 
   const headline = won ? (spotless ? 'Spotless.' : 'Perfect fit.') : 'Here’s how it fits.';
@@ -98,6 +117,32 @@ export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onNe
           <dd>{game.hintsUsed}</dd>
         </div>
       </dl>
+
+      {community && (
+        <div className="community" aria-live="polite">
+          {community === 'loading' ? (
+            <p className="community-loading">Comparing with other players…</p>
+          ) : (
+            <>
+              {won && (
+                <p className="community-rank">
+                  {betterThanPercent(community) === null ? (
+                    <>You’re the first to finish this one!</>
+                  ) : (
+                    <>
+                      Better than <b>{betterThanPercent(community)}%</b> of players
+                    </>
+                  )}
+                </p>
+              )}
+              <p className="community-avg">
+                Average <b>{community.avgMoves.toFixed(1)}</b> moves · {community.players.toLocaleString()}{' '}
+                {community.players === 1 ? 'player' : 'players'} finished
+              </p>
+            </>
+          )}
+        </div>
+      )}
 
       <div className="glyphs" aria-label="Your piece-by-piece result">
         {puzzle.pieces.map((_, i) => (
