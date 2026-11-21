@@ -41,7 +41,7 @@ export function HelpModal({ onClose, onPractice }: { onClose: () => void; onPrac
           </li>
           <li>
             <div>
-              <strong>Placing is free. Picking up costs a spare.</strong> Moving a placed block, or taking it back to the tray, uses one of your three spares. When they’re gone the board is set, and one wrong block means it comes undone.
+              <strong>No limits.</strong> Place, move and pick blocks back up as often as you like. Your score is your time and number of moves; placing each block once is a perfect game.
             </div>
           </li>
         </ol>

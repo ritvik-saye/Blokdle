@@ -7,8 +7,8 @@ three grey blockers (1×1, 1×2, 1×3) move. Fit every block. There's exactly on
 - **Hard**: the day's hardest board. No hints.
 - **Unlimited**: paid ($2/month or $10 lifetime). See `docs/PAYMENTS.md`.
 
-Placing a block is free; picking one back up costs one of three spares. A move counter
-and timer track every level.
+There are no limits: move blocks as often as you like. A move counter and timer track
+every level; placing each block once (8 moves) is a perfect game.
 
 ## Develop
 ```bash

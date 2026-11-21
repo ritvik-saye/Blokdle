@@ -62,11 +62,6 @@ export const sfx = {
     tone(150, 0.12, { type: 'square', gain: 0.04, slide: 0.8 });
     buzz([6, 30, 6]);
   },
-  spare() {
-    tone(392, 0.08, { type: 'triangle', gain: 0.1, slide: 0.6 });
-    tone(262, 0.12, { type: 'triangle', gain: 0.08, delay: 0.06, slide: 0.7 });
-    buzz(14);
-  },
   hint() {
     tone(784, 0.1, { gain: 0.08 });
     tone(1046, 0.14, { gain: 0.06, delay: 0.07 });

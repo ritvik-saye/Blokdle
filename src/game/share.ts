@@ -1,13 +1,12 @@
 import { WEEKDAYS } from '../engine/calendar';
-import { SPARES } from '../engine/specs';
 import type { Puzzle, Tier } from '../engine/types';
-import type { GameState, Mode } from './rules';
+import { isSpotless, type GameState, type Mode } from './rules';
 import { formatTime } from './stats';
 
 /**
  * Spoiler-free result card. One square per piece, largest first, so friends
  * can compare exactly where they wobbled without seeing the board.
- *   🟩 landed and never moved   🟨 moved once   🟧 twice   🟥 three times
+ *   🟩 placed once and never moved   🟨 moved once   🟧 twice   🟥 three or more times
  *   💡 placed by a hint         ⬛ never found its spot
  */
 export function pieceGlyph(g: GameState, i: number): string {
@@ -34,16 +33,12 @@ export function shareText(opts: {
         ? `Blokdle Hard #${opts.dayNumber} 🔥`
         : `Blokdle Unlimited · ${cap(opts.tier ?? 'steady')}`;
   const row = puzzle.pieces.map((_, i) => pieceGlyph(game, i)).join('');
-  const left = SPARES - game.sparesUsed;
-  const spares = '◆'.repeat(Math.max(0, left)) + '◇'.repeat(Math.min(SPARES, game.sparesUsed));
   const outcome =
     game.status === 'won'
-      ? game.sparesUsed === 0 && game.hintsUsed === 0
-        ? `Spotless in ${formatTime(game.elapsed)} · ${game.moves ?? 0} moves`
-        : `Solved in ${formatTime(game.elapsed)} · ${game.moves ?? 0} moves`
-      : `Came undone · ${game.at.filter(Boolean).length}/${puzzle.pieces.length} pieces`;
+      ? `${isSpotless(puzzle, game) ? 'Spotless' : 'Solved'} in ${formatTime(game.elapsed)} · ${game.moves ?? 0} moves`
+      : `Revealed · ${game.at.filter(Boolean).length}/${puzzle.pieces.length} blocks placed`;
   const rows = chunk(row, 8);
-  return [title, `${outcome}  ${spares}`, ...rows, opts.url].join('\n');
+  return [title, outcome, ...rows, opts.url].join('\n');
 }
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);

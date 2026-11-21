@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { WEEKDAYS, type DayInfo } from '../engine/calendar';
 import type { LogicStep } from '../engine/logic';
-import { SPARES } from '../engine/specs';
 import { shapeName, type Place, type Puzzle, type Tier } from '../engine/types';
 import {
   applyHint,
@@ -15,7 +14,6 @@ import {
   placePiece,
   rotateInTray,
   samePlace,
-  sparesLeft,
   type GameState,
   type Mode,
 } from '../game/rules';
@@ -143,7 +141,6 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
   const [walk, setWalk] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [showResult, setShowResult] = useState(game.status !== 'playing');
-  const [crack, setCrack] = useState(-1);
   const [sound, setSound] = useState(soundEnabled());
   const [clock, setClock] = useState(game.elapsed);
   const clockRef = useRef(game.elapsed);
@@ -153,7 +150,7 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
   gameRef.current = game;
 
   const playing = game.status === 'playing';
-  const spares = sparesLeft(game);
+  const placedCount = game.at.filter(Boolean).length;
   const hintsLeft = HINTS_ALLOWED[mode] - game.hintsUsed;
   const order = useMemo(
     () => (steps ? steps.filter((st) => st.kind !== 'rule-out').map((st) => st.p) : null),
@@ -219,16 +216,14 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
 
   // ---------- applying moves ----------
   const apply = useCallback(
-    (next: GameState, landed: number | null, cost: number) => {
+    (next: GameState, landed: number | null, moved: boolean) => {
       const prev = gameRef.current;
       running.current = true;
       const withTime = { ...next, elapsed: clockRef.current };
       commit(withTime);
       if (landed !== null) setJustLanded({ piece: landed, n: ++landCount.current });
-      if (cost > 0) {
-        setCrack(SPARES - next.sparesUsed);
-        sfx.spare();
-      } else if (landed !== null) sfx.place();
+      if (landed !== null) sfx.place();
+      else if (moved) sfx.pick();
       if (prev.status === 'playing' && next.status === 'won') {
         sfx.win();
         setCelebrate(true);
@@ -236,8 +231,6 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
       } else if (prev.status === 'playing' && next.status === 'lost') {
         sfx.lose();
         window.setTimeout(() => setShowResult(true), 900);
-      } else if (cost > 0 && sparesLeft(next) === 0) {
-        flash('Last spare gone. Everything on the board is now set.');
       }
     },
     [commit, flash],
@@ -280,7 +273,7 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
       if (g.status !== 'playing' || dragRef.current) return;
       if (e.button !== undefined && e.button > 0) return;
       if (from === 'board' && isLocked(g, piece)) {
-        flash(g.hinted[piece] ? 'Hinted pieces are pinned in place.' : 'Out of spares, so placed pieces are set.');
+        flash('Hinted pieces are pinned in place.');
         sfx.nope();
         return;
       }
@@ -341,7 +334,7 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
             sfx.rotate();
           }
         } else {
-          flash('Drag a placed piece to move it. Each move costs a spare.');
+          flash('Drag a placed block to move it, or drag it off the board to take it back.');
         }
         return;
       }
@@ -371,25 +364,23 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
         }
         const res = placePiece(puzzle, g, d.piece, t.place);
         if (!res.ok) {
-          if (res.reason === 'no-spares') flash('No spares left to move that piece.');
           sfx.nope();
           return bounce();
         }
         finish();
-        apply(res.state, d.piece, res.cost);
+        apply(res.state, d.piece, res.moved);
         return;
       }
       // Released away from the board.
       if (d.from === 'tray') return bounce();
       const res = liftPiece(puzzle, g, d.piece);
       if (!res.ok) {
-        flash('No spares left. Placed pieces stay put.');
         sfx.nope();
         return bounce();
       }
       const turned = d.turned;
       finish();
-      apply({ ...res.state, turned: res.state.turned.map((v, i) => (i === d.piece ? turned : v)) }, null, res.cost);
+      apply({ ...res.state, turned: res.state.turned.map((v, i) => (i === d.piece ? turned : v)) }, null, true);
     },
     [puzzle, computeTarget, apply, commit, flash],
   );
@@ -457,7 +448,7 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
           ? `Pinned the ${name}: one of its squares can't be covered by any other piece.`
           : `Pinned the ${name}: it only had one place left.`,
     );
-    apply(res.state, res.piece, 0);
+    apply(res.state, res.piece, false);
   }, [order, puzzle, mode, steps, apply, flash]);
 
   // ---------- keyboard ----------
@@ -481,7 +472,7 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
         e.preventDefault();
         const at = g.at[digit];
         if (at && isLocked(g, digit)) {
-          flash('That piece is set in place.');
+          flash('Hinted pieces are pinned in place.');
           return;
         }
         setKb((k) => {
@@ -526,20 +517,19 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
         const res = placePiece(puzzle, g, kb.piece, place);
         if (!res.ok) {
           sfx.nope();
-          flash(res.reason === 'no-spares' ? 'No spares left to move that piece.' : 'That spot is taken.');
+          flash('That spot is taken.');
           return;
         }
-        apply(res.state, kb.piece, res.cost);
+        apply(res.state, kb.piece, res.moved);
         setKb(null);
       } else if (e.key === 'Backspace' || e.key === 'Delete') {
         if (!g.at[kb.piece]) return;
         const res = liftPiece(puzzle, g, kb.piece);
         if (!res.ok) {
           sfx.nope();
-          flash('No spares left. Placed pieces stay put.');
           return;
         }
-        apply(res.state, null, res.cost);
+        apply(res.state, null, true);
         setKb(null);
       } else if (e.key === 'Escape') setKb(null);
     };
@@ -662,11 +652,10 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
       <div className="play-body">
         <div className="board-col" ref={wrapRef}>
           <div className="status-row">
-            <div className="spares" aria-label={`${spares} of ${SPARES} spares left`}>
-              <span className="label">Spares</span>
-              {Array.from({ length: SPARES }, (_, i) => (
-                <span key={i} className={`spare${i < spares ? ' is-full' : ''}${crack === i ? ' is-cracking' : ''}`} />
-              ))}
+            <div className="placed" aria-label={`${placedCount} of ${puzzle.pieces.length} blocks placed`}>
+              <span className="label">Placed</span>
+              <b>{placedCount}</b>
+              <span className="of">/ {puzzle.pieces.length}</span>
             </div>
             {HINTS_ALLOWED[mode] > 0 ? (
               <button className="hint-btn" onClick={takeHint} disabled={!playing || hintsLeft <= 0 || !order}>
@@ -723,7 +712,7 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
                 <p className="tray-tip">
                   {game.landed.length === 0
                     ? 'Drag pieces onto the board. Tap one to turn it.'
-                    : 'Placing is free. Picking a piece back up costs a spare.'}
+                    : 'Move blocks as often as you like. Drag one off the board to take it back.'}
                 </p>
               )}
               <Tray

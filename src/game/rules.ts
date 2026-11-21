@@ -1,5 +1,4 @@
 import { signature } from '../engine/codec';
-import { SPARES } from '../engine/specs';
 import type { Place, Puzzle } from '../engine/types';
 
 export type Mode = 'daily' | 'hard' | 'unlimited' | 'practice';
@@ -7,9 +6,9 @@ export type Status = 'playing' | 'won' | 'lost';
 
 /**
  * Everything needed to resume a game exactly where it was left.
- * Rules: placing a piece from the tray is free. Lifting or moving a piece that
- * is already on the board costs one spare. With no spares left the board is
- * "set in ink": placed pieces are locked, and a wrong piece ends the game.
+ * Rules: there are no limits. Place, move and pick up blocks as often as you
+ * like; a full board is the win. Moves and time are the score. The only way a
+ * game ends unsolved is choosing to reveal the answer.
  */
 export interface GameState {
   puzzleId: string;
@@ -22,7 +21,6 @@ export interface GameState {
   lifts: number[];
   /** Pieces placed by a hint (locked in place). */
   hinted: boolean[];
-  sparesUsed: number;
   hintsUsed: number;
   status: Status;
   /** Active play time in ms, excluding time the tab was hidden. */
@@ -46,7 +44,6 @@ export function newGame(p: Puzzle, mode: Mode): GameState {
     turned: new Array(n).fill(false),
     lifts: new Array(n).fill(0),
     hinted: new Array(n).fill(false),
-    sparesUsed: 0,
     hintsUsed: 0,
     status: 'playing',
     elapsed: 0,
@@ -56,8 +53,6 @@ export function newGame(p: Puzzle, mode: Mode): GameState {
     moves: 0,
   };
 }
-
-export const sparesLeft = (g: GameState) => SPARES - g.sparesUsed;
 
 /** Size of piece `i` in a given orientation. */
 export function dims(p: Puzzle, i: number, turned: boolean) {
@@ -87,45 +82,39 @@ export function fits(p: Puzzle, g: GameState, piece: number, pl: Place): boolean
 export const samePlace = (a: Place | null, b: Place | null) =>
   !!a && !!b && a.r === b.r && a.c === b.c && a.w === b.w && a.h === b.h;
 
-/** Pieces that can no longer move: hinted pieces always, everything once out of spares. */
+/** Only hinted pieces are pinned; everything else can always move. */
 export function isLocked(g: GameState, i: number) {
-  return g.hinted[i] || (g.at[i] !== null && sparesLeft(g) <= 0);
+  return g.hinted[i];
 }
 
-export type MoveResult = { ok: true; state: GameState; cost: number } | { ok: false; reason: string };
+export type MoveResult = { ok: true; state: GameState; moved: boolean } | { ok: false; reason: string };
 
-/** Put piece `i` on the board at `pl`. From the tray: free. Moving on the board: one spare. */
+/** Put piece `i` on the board at `pl` (from the tray, or moving it on the board). */
 export function placePiece(p: Puzzle, g: GameState, i: number, pl: Place): MoveResult {
   if (g.status !== 'playing') return { ok: false, reason: 'over' };
   if (isLocked(g, i)) return { ok: false, reason: 'locked' };
   if (!fits(p, g, i, pl)) return { ok: false, reason: 'blocked' };
   const wasOnBoard = g.at[i] !== null;
   if (wasOnBoard && samePlace(g.at[i], pl)) return { ok: false, reason: 'same' };
-  if (wasOnBoard && sparesLeft(g) <= 0) return { ok: false, reason: 'no-spares' };
   const next = clone(g);
   next.at[i] = { ...pl };
   next.turned[i] = pl.w < pl.h;
-  if (wasOnBoard) {
-    next.lifts[i]++;
-    next.sparesUsed++;
-  }
+  if (wasOnBoard) next.lifts[i]++;
   if (!next.landed.includes(i)) next.landed.push(i);
   next.moves = (next.moves ?? 0) + 1;
-  return { ok: true, state: settle(p, next), cost: wasOnBoard ? 1 : 0 };
+  return { ok: true, state: settle(p, next), moved: wasOnBoard };
 }
 
-/** Lift piece `i` back to the tray. Costs one spare. */
+/** Lift piece `i` back to the tray. */
 export function liftPiece(p: Puzzle, g: GameState, i: number): MoveResult {
   if (g.status !== 'playing') return { ok: false, reason: 'over' };
   if (g.at[i] === null) return { ok: false, reason: 'in-tray' };
   if (isLocked(g, i)) return { ok: false, reason: 'locked' };
-  if (sparesLeft(g) <= 0) return { ok: false, reason: 'no-spares' };
   const next = clone(g);
   next.at[i] = null;
   next.lifts[i]++;
-  next.sparesUsed++;
   next.moves = (next.moves ?? 0) + 1;
-  return { ok: true, state: settle(p, next), cost: 1 };
+  return { ok: true, state: settle(p, next), moved: true };
 }
 
 export function rotateInTray(g: GameState, i: number): GameState {
@@ -166,17 +155,14 @@ export function misplaced(p: Puzzle, g: GameState): number[] {
   return g.at.flatMap((pl, i) => (pl && !samePlace(pl, p.solution[i]) ? [i] : []));
 }
 
-/** Resolve win / loss after any change. */
+/** A full board is the win. (It is always the unique solution; checked anyway.) */
 function settle(p: Puzzle, g: GameState): GameState {
-  const allPlaced = g.at.every((x) => x !== null);
-  if (allPlaced) {
-    // A full board is always the unique solution, but check rather than assume.
-    g.status = misplaced(p, g).length === 0 ? 'won' : 'lost';
-    return g;
-  }
-  if (sparesLeft(g) <= 0 && misplaced(p, g).length > 0) g.status = 'lost';
+  if (g.at.every((x) => x !== null) && misplaced(p, g).length === 0) g.status = 'won';
   return g;
 }
+
+/** A spotless solve: every block placed once, no hints. */
+export const isSpotless = (p: Puzzle, g: GameState) => g.status === 'won' && g.hintsUsed === 0 && (g.moves ?? 0) <= p.pieces.length;
 
 export function giveUp(g: GameState): GameState {
   if (g.status !== 'playing') return g;

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { unpack } from '../engine/codec';
-import { applyHint, isLocked, liftPiece, newGame, placePiece, rotateInTray, sparesLeft, type GameState } from './rules';
+import { applyHint, giveUp, isLocked, isSpotless, liftPiece, newGame, placePiece, rotateInTray, type GameState } from './rules';
 import { shareText } from './share';
 import { PRACTICE } from './sources';
 import { liveStreak, loadStats, recordResult } from './stats';
@@ -14,74 +14,53 @@ function must(r: ReturnType<typeof placePiece>): GameState {
 }
 
 describe('rules', () => {
-  it('placing from the tray is free and a full correct board wins', () => {
+  it('a full correct board wins, and placing each block once is 8 moves', () => {
     let g = newGame(P, 'daily');
     for (let i = 0; i < sol.length; i++) g = must(placePiece(P, g, i, sol[i]));
     expect(g.status).toBe('won');
-    expect(g.sparesUsed).toBe(0);
+    expect(g.moves).toBe(sol.length);
+    expect(isSpotless(P, g)).toBe(true);
   });
 
-  it('refuses overlaps, hards and out-of-bounds drops at no cost', () => {
+  it('refuses overlaps, blockers and out-of-bounds drops without counting a move', () => {
     const g = newGame(P, 'daily');
-    expect(placePiece(P, g, 4, { r: 1, c: 2, w: 1, h: 2 }).ok).toBe(false); // hard at (1,2)
+    expect(placePiece(P, g, 4, { r: 1, c: 2, w: 1, h: 2 }).ok).toBe(false); // blocker at (1,2)
     expect(placePiece(P, g, 0, { r: 3, c: 3, w: 3, h: 3 }).ok).toBe(false); // off the board
     const g2 = must(placePiece(P, g, 0, sol[0]));
     expect(placePiece(P, g2, 2, { r: 2, c: 0, w: 2, h: 2 }).ok).toBe(false); // overlaps
-    expect(g2.sparesUsed).toBe(0);
+    expect(g2.moves).toBe(1);
   });
 
-  it('moving or lifting a placed piece costs one spare', () => {
+  it('moving and lifting are unlimited and never end the game', () => {
     let g = newGame(P, 'daily');
-    g = must(placePiece(P, g, 2, { r: 3, c: 0, w: 2, h: 2 }));
-    const moved = placePiece(P, g, 2, { r: 0, c: 0, w: 2, h: 2 });
-    expect(moved.ok && moved.cost).toBe(1);
-    g = must(moved);
-    expect(sparesLeft(g)).toBe(2);
-    const lifted = liftPiece(P, g, 2);
-    expect(lifted.ok && lifted.cost).toBe(1);
-    g = must(lifted);
-    expect(sparesLeft(g)).toBe(1);
-    expect(g.lifts[2]).toBe(2);
-  });
-
-  it('with no spares left the board is set and a wrong piece ends the game', () => {
-    let g = newGame(P, 'daily');
-    g = must(placePiece(P, g, 2, { r: 3, c: 0, w: 2, h: 2 })); // wrong spot for the 2×2
-    g = must(placePiece(P, g, 4, sol[4]));
-    g = must(liftPiece(P, g, 4));
-    g = must(placePiece(P, g, 4, sol[4]));
-    g = must(liftPiece(P, g, 4));
-    g = must(placePiece(P, g, 4, sol[4]));
-    expect(sparesLeft(g)).toBe(1);
-    expect(g.status).toBe('playing');
-    // Spending the last spare while the 2×2 is still wrong: the board sets, and it is undone.
-    g = must(liftPiece(P, g, 4));
-    expect(sparesLeft(g)).toBe(0);
-    expect(g.status).toBe('lost');
-  });
-
-  it('with no spares left but everything correct, play continues and pieces lock', () => {
-    let g = newGame(P, 'daily');
-    g = must(placePiece(P, g, 4, sol[4]));
-    for (let k = 0; k < 3; k++) {
-      g = must(liftPiece(P, g, 4));
-      g = must(placePiece(P, g, 4, sol[4]));
+    g = must(placePiece(P, g, 2, { r: 3, c: 0, w: 2, h: 2 })); // wrong spot
+    for (let k = 0; k < 20; k++) {
+      g = must(liftPiece(P, g, 2));
+      g = must(placePiece(P, g, 2, k % 2 ? { r: 3, c: 0, w: 2, h: 2 } : { r: 0, c: 0, w: 2, h: 2 }));
     }
-    expect(sparesLeft(g)).toBe(0);
     expect(g.status).toBe('playing');
-    expect(isLocked(g, 4)).toBe(true);
-    expect(liftPiece(P, g, 4).ok).toBe(false);
-    const after = must(placePiece(P, g, 0, { r: 2, c: 1, w: 3, h: 3 })); // legal, but wrong…
-    expect(after.status).toBe('lost'); // …so it comes undone immediately
+    expect(isLocked(g, 2)).toBe(false);
+    expect(g.moves).toBe(41);
+    expect(g.lifts[2]).toBe(20);
+  });
+
+  it('a full but wrong board is impossible here, so play simply continues until solved', () => {
+    let g = newGame(P, 'daily');
+    g = must(placePiece(P, g, 0, { r: 2, c: 1, w: 3, h: 3 })); // legal but wrong
+    expect(g.status).toBe('playing');
+    g = must(placePiece(P, g, 0, sol[0]));
+    for (let i = 1; i < sol.length; i++) g = must(placePiece(P, g, i, sol[i]));
+    expect(g.status).toBe('won');
+    expect(isSpotless(P, g)).toBe(false); // one extra move
   });
 
   it('rotating in the tray is free', () => {
     const g = rotateInTray(newGame(P, 'daily'), 1);
     expect(g.turned[1]).toBe(true);
-    expect(g.sparesUsed).toBe(0);
+    expect(g.moves).toBe(0);
   });
 
-  it('a hint pins the next logical piece, bumping blockers back for free', () => {
+  it('a hint pins the next logical block, bumping blockers back to the tray', () => {
     let g = newGame(P, 'daily');
     g = must(placePiece(P, g, 2, { r: 3, c: 0, w: 2, h: 2 })); // sits where the 3×3 belongs
     const res = applyHint(P, g, [0, 1, 2, 3, 4])!;
@@ -89,9 +68,13 @@ describe('rules', () => {
     expect(res.state.at[0]).toEqual(sol[0]);
     expect(res.state.at[2]).toBeNull();
     expect(res.state.hinted[0]).toBe(true);
-    expect(res.state.sparesUsed).toBe(0);
     expect(res.state.hintsUsed).toBe(1);
     expect(isLocked(res.state, 0)).toBe(true);
+  });
+
+  it('revealing the answer is the only way to end unsolved', () => {
+    const g = giveUp(must(placePiece(P, newGame(P, 'daily'), 0, sol[0])));
+    expect(g.status).toBe('lost');
   });
 });
 
