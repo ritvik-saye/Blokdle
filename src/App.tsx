@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { Tier } from './engine/types';
+import type { Mode } from './game/rules';
+import { handleCheckoutReturn, hasUnlimited } from './game/billing';
+import { store } from './game/storage';
+import { Game } from './ui/Game';
+import { HelpModal } from './ui/HelpModal';
+import { Home } from './ui/Home';
+import { Paywall } from './ui/Paywall';
+import { StatsModal } from './ui/StatsModal';
+
+type Screen = { kind: 'home' } | { kind: 'play'; mode: Mode; tier: Tier; n: number };
+
+const MODE_HASH: Record<string, Mode> = { '#daily': 'daily', '#hard': 'hard', '#unlimited': 'unlimited' };
+
+export default function App() {
+  const [tier, setTier] = useState<Tier>(() => store.get<Tier>('unlimited-tier') ?? 'steady');
+  const [screen, setScreen] = useState<Screen>(() => {
+    const m = MODE_HASH[window.location.hash];
+    if (m === 'unlimited' && !hasUnlimited()) return { kind: 'home' };
+    return m ? { kind: 'play', mode: m, tier, n: 0 } : { kind: 'home' };
+  });
+  const [modal, setModal] = useState<'help' | 'stats' | 'paywall' | null>(() =>
+    window.location.hash === '#unlimited' && !hasUnlimited() ? 'paywall' : store.get<boolean>('seen-help') ? null : 'help',
+  );
+  const [unlocked, setUnlocked] = useState(hasUnlimited);
+  const [thanks, setThanks] = useState(false);
+
+  // Coming back from Stripe checkout (or refreshing a monthly plan).
+  useEffect(() => {
+    handleCheckoutReturn().then((plan) => {
+      setUnlocked(hasUnlimited());
+      if (plan) {
+        setThanks(true);
+        setModal(null);
+        setScreen({ kind: 'play', mode: 'unlimited', tier: store.get<Tier>('unlimited-tier') ?? 'steady', n: 0 });
+      }
+    });
+  }, []);
+
+  const play = useCallback(
+    (mode: Mode, t?: Tier) => {
+      // Unlimited is the paid mode.
+      if (mode === 'unlimited' && !hasUnlimited()) {
+        setModal('paywall');
+        return;
+      }
+      const nt = t ?? tier;
+      if (mode === 'unlimited' && t && t !== tier) {
+        setTier(t);
+        store.set('unlimited-tier', t);
+      }
+      setModal(null);
+      setScreen((s) => ({ kind: 'play', mode, tier: nt, n: s.kind === 'play' ? s.n + 1 : 0 }));
+      if (mode !== 'practice') window.history.replaceState(null, '', `#${mode}`);
+      window.scrollTo(0, 0);
+    },
+    [tier],
+  );
+  const home = useCallback(() => {
+    setScreen({ kind: 'home' });
+    window.history.replaceState(null, '', window.location.pathname);
+  }, []);
+
+  const closeHelp = useCallback(() => {
+    store.set('seen-help', true);
+    setModal(null);
+  }, []);
+  const closeStats = useCallback(() => setModal(null), []);
+
+  // Hard gets its own after-dark look so you always know you're in the hard one.
+  const hardTheme = screen.kind === 'play' && screen.mode === 'hard';
+  useEffect(() => {
+    document.documentElement.dataset.theme = hardTheme ? 'hard' : 'paper';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', hardTheme ? '#1b1916' : '#f4efe6');
+  }, [hardTheme]);
+
+  return (
+    <>
+      {screen.kind === 'home' ? (
+        <Home
+          onPlay={play}
+          onHelp={() => setModal('help')}
+          onStats={() => setModal('stats')}
+          unlimitedTier={tier}
+          unlimitedLocked={!unlocked}
+        />
+      ) : (
+        <Game
+          key={`${screen.mode}-${screen.tier}-${screen.n}`}
+          mode={screen.mode}
+          tier={screen.mode === 'unlimited' ? screen.tier : tier}
+          onExit={home}
+          onHelp={() => setModal('help')}
+          onStats={() => setModal('stats')}
+          onPlay={play}
+        />
+      )}
+      {modal === 'help' && (
+        <HelpModal
+          onClose={closeHelp}
+          onPractice={() => {
+            store.set('seen-help', true);
+            play('practice');
+          }}
+        />
+      )}
+      {modal === 'paywall' && (
+        <Paywall
+          onClose={() => setModal(null)}
+          onUnlocked={() => {
+            setUnlocked(true);
+            setModal(null);
+            setThanks(true);
+            setScreen({ kind: 'play', mode: 'unlimited', tier, n: 0 });
+            window.history.replaceState(null, '', '#unlimited');
+          }}
+        />
+      )}
+      {thanks && (
+        <div className="thanks-toast" role="status" onAnimationEnd={() => setThanks(false)}>
+          Unlimited unlocked. Thank you for supporting Blokdle!
+        </div>
+      )}
+      {modal === 'stats' && (
+        <StatsModal
+          onClose={closeStats}
+          initial={screen.kind === 'play' && screen.mode !== 'practice' ? screen.mode : 'daily'}
+        />
+      )}
+    </>
+  );
+}
