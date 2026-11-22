@@ -141,7 +141,7 @@ export function Home({ onPlay, onHelp, onStats, unlimitedTier, unlimitedLocked }
                 ? `Untied in ${formatTime(kGame.elapsed)}${hardStreak > 1 ? ` · ${hardStreak} in a row` : ''}`
                 : kGame?.status === 'lost'
                   ? 'You gave up on this one. A new one at midnight.'
-                  : 'Same blocks, the most tangled layout of the day. No hints.'}
+                  : 'Same blocks, the most tangled layout of the day.'}
             </span>
           </span>
           {hard && <TierMark tier={hard.rating.tier} showLabel={false} />}
@@ -155,9 +155,9 @@ export function Home({ onPlay, onHelp, onStats, unlimitedTier, unlimitedLocked }
           </span>
           <span className="mode-text">
             <strong>Unlimited</strong>
-            <span>Fresh blocker layouts whenever you want them, steady to fiendish.</span>
+            <span>Fresh blocker layouts whenever you want them: Steady, Tricky or Hard.</span>
           </span>
-          {unlimitedLocked ? <span className="price-tag">$2/mo · $10 lifetime</span> : <Icon name="arrow" size={18} />}
+          {unlimitedLocked ? <span className="price-tag">from $9 · lifetime</span> : <Icon name="arrow" size={18} />}
         </button>
       </nav>
 

@@ -11,6 +11,7 @@ import {
   resetBoard,
   revealAnswer,
   HINTS_ALLOWED,
+  HINT_NEEDS_AD,
   isLocked,
   liftPiece,
   misplaced,
@@ -30,8 +31,11 @@ import { patchColor } from './palette';
 import { ResultPanel } from './ResultPanel';
 import { sfx, setSoundEnabled, soundEnabled } from './sound';
 import { Tray } from './Tray';
+import { HouseAd } from './HouseAd';
+import { loadAds, showRewardedAd } from '../game/ads';
+import { hasUnlimited } from '../game/billing';
 import { Walkthrough } from './Walkthrough';
-import { TierMark } from './TierMark';
+import { TierMark, unlimitedLabel } from './TierMark';
 
 interface Drag {
   piece: number;
@@ -148,6 +152,9 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
   const [sound, setSound] = useState(soundEnabled());
   const [clock, setClock] = useState(game.elapsed);
   const clockRef = useRef(game.elapsed);
+  // The clock stops while an ad for a hint is on screen.
+  const adPaused = useRef(false);
+  const [ad, setAd] = useState<'loading' | 'house' | null>(null);
   const running = useRef(game.elapsed > 0 && game.status === 'playing');
   const landCount = useRef(0);
   const gameRef = useRef(game);
@@ -214,7 +221,7 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
       const now = performance.now();
       const dt = now - last;
       last = now;
-      if (!running.current || document.hidden) return;
+      if (!running.current || adPaused.current || document.hidden) return;
       clockRef.current += Math.min(dt, 2000);
       setClock(clockRef.current);
     }, 250);
@@ -479,7 +486,7 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
   useEffect(() => () => detachRef.current?.(), []);
 
   // ---------- hint ----------
-  const takeHint = useCallback(() => {
+  const grantHint = useCallback(() => {
     const g = gameRef.current;
     if (!order || g.status !== 'playing' || HINTS_ALLOWED[mode] - g.hintsUsed <= 0) return;
     const res = applyHint(puzzle, g, order);
@@ -498,6 +505,39 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
     );
     apply(res.state, res.piece, false);
   }, [order, puzzle, mode, steps, apply, flash]);
+
+  // Get the ad library ready early so a hint's ad can preload.
+  useEffect(() => {
+    if (HINT_NEEDS_AD[mode]) loadAds();
+  }, [mode]);
+
+  const adBusy = useRef(false);
+  const endAd = useCallback(() => {
+    adBusy.current = false;
+    adPaused.current = false;
+    setAd(null);
+  }, []);
+
+  /** A hint costs one short ad (except on the practice board). */
+  const takeHint = useCallback(async () => {
+    const g = gameRef.current;
+    if (!order || g.status !== 'playing' || HINTS_ALLOWED[mode] - g.hintsUsed <= 0 || adBusy.current) return;
+    if (!HINT_NEEDS_AD[mode]) return grantHint();
+    adBusy.current = true;
+    adPaused.current = true;
+    setAd('loading');
+    const r = await showRewardedAd();
+    if (r === 'viewed') {
+      endAd();
+      grantHint();
+    } else if (r === 'dismissed') {
+      endAd();
+      flash('Watch the whole ad to get your hint.');
+    } else {
+      // No network ad to show: our own short ad instead.
+      setAd('house');
+    }
+  }, [order, mode, grantHint, endAd, flash]);
 
   // ---------- keyboard ----------
   useEffect(() => {
@@ -533,7 +573,7 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
         return;
       }
       if (e.key === 'h' || e.key === 'H') {
-        takeHint();
+        void takeHint();
         return;
       }
       if (!kb) return;
@@ -664,7 +704,7 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
         <div className="play-title">
           <span className="play-title-main">{title}</span>
           <span className="play-title-sub">
-            <TierMark tier={puzzle.rating.tier} />
+            {mode === 'unlimited' ? <TierMark tier={tier} label={unlimitedLabel(tier)} /> : <TierMark tier={puzzle.rating.tier} />}
             <span>
               {puzzle.w}×{puzzle.h} · {puzzle.pieces.length} pieces
             </span>
@@ -722,14 +762,16 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
                 <Icon name="reset" />
                 Reset
               </button>
-              {HINTS_ALLOWED[mode] > 0 ? (
-                <button className="hint-btn" onClick={takeHint} disabled={!playing || hintsLeft <= 0 || !order}>
-                  <Icon name="hint" />
-                  Hint{hintsLeft > 0 ? ` · ${hintsLeft}` : ''}
-                </button>
-              ) : (
-                <span className="no-hints">No hints</span>
-              )}
+              <button
+                className="hint-btn"
+                onClick={() => void takeHint()}
+                disabled={!playing || hintsLeft <= 0 || !order || ad !== null}
+                title={HINT_NEEDS_AD[mode] ? 'Watch a short ad to pin one block in place' : 'Pin one block in place'}
+              >
+                <Icon name="hint" />
+                {ad === 'loading' ? 'Loading ad…' : 'Hint'}
+                {HINT_NEEDS_AD[mode] ? <span className="ad-badge">Ad</span> : hintsLeft > 0 && hintsLeft < Infinity ? ` · ${hintsLeft}` : ''}
+              </button>
               <button className="hint-btn give-up" onClick={confirmGiveUp} disabled={!playing}>
                 <Icon name="flag" />
                 Give up
@@ -781,9 +823,15 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
             <>
               {playing && (
                 <p className="tray-tip">
-                  {game.landed.length === 0
-                    ? 'Drag pieces onto the board. Tap one to turn it.'
-                    : 'Move blocks as often as you like. Drag one off the board to take it back.'}
+                  <b className="tip-rotate">
+                    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden>
+                      <path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4.3h-4.3" />
+                    </svg>
+                    Tap to rotate blocks
+                  </b>
+                  <span className="tip-more">
+                    {game.landed.length === 0 ? ' · drag them onto the board' : ' · drag one off the board to take it back'}
+                  </span>
                 </p>
               )}
               <Tray
@@ -809,6 +857,22 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
         </div>
       )}
 
+      {ad === 'house' && (
+        <HouseAd
+          onDone={() => {
+            endAd();
+            grantHint();
+          }}
+          onClose={() => {
+            endAd();
+            flash('Watch the whole ad to get your hint.');
+          }}
+          onSeePlans={() => {
+            endAd();
+            onPlay('unlimited', hasUnlimited() ? 'fiendish' : undefined);
+          }}
+        />
+      )}
       {walk && steps && <Walkthrough puzzle={puzzle} steps={steps} onClose={() => setWalk(false)} />}
     </div>
   );

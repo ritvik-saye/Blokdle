@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { devUnlock, paymentsConfigured, PRICES, startCheckout, type Plan } from '../game/billing';
+import { currentEntitlement, devUnlock, paymentsConfigured, PRICES, startCheckout, type Plan } from '../game/billing';
 import { Modal } from './Modal';
 
-/** The Unlimited paywall: $2 a month or $10 for life. */
-export function Paywall({ onClose, onUnlocked }: { onClose: () => void; onUnlocked: () => void }) {
-  const [plan, setPlan] = useState<Plan>('lifetime');
+/** The Unlimited paywall: $9 for Unlimited, $16 for Unlimited + Hard. Both one-time. */
+export function Paywall({ suggest = 'standard', onClose, onUnlocked }: { suggest?: Plan; onClose: () => void; onUnlocked: () => void }) {
+  const owned = currentEntitlement()?.plan ?? null;
+  const [plan, setPlan] = useState<Plan>(owned === 'standard' ? 'hard' : suggest);
   const [error, setError] = useState<string | null>(null);
-  const configured = paymentsConfigured();
+  const configured = paymentsConfigured(plan);
 
   const buy = () => {
     setError(null);
@@ -18,31 +19,36 @@ export function Paywall({ onClose, onUnlocked }: { onClose: () => void; onUnlock
   };
 
   return (
-    <Modal title="Unlock Unlimited" onClose={onClose}>
+    <Modal title={owned ? 'Unlock Hard in Unlimited' : 'Unlock Unlimited'} onClose={onClose}>
       <div className="paywall">
-        <p className="paywall-lead">Play as many boards as you like, whenever you like, at the difficulty you choose.</p>
+        <p className="paywall-lead">Play as many boards as you like, whenever you like, at the level you choose. Pay once, keep it forever.</p>
         <ul className="paywall-perks">
           <li>Over 800 verified boards, every one with exactly one solution</li>
-          <li>Steady, Tricky and Fiendish levels</li>
+          <li>Steady and Tricky levels, plus Hard with the bigger plan</li>
           <li>Its own stats, best times and fewest moves</li>
           <li>Daily and Hard stay free, forever</li>
         </ul>
 
         <div className="plans" role="radiogroup" aria-label="Choose a plan">
-          {(['monthly', 'lifetime'] as Plan[]).map((p) => (
-            <button
-              key={p}
-              role="radio"
-              aria-checked={plan === p}
-              className={`plan${plan === p ? ' is-on' : ''}`}
-              onClick={() => setPlan(p)}
-            >
-              {p === 'lifetime' && <span className="plan-flag">Best value</span>}
-              <span className="plan-name">{PRICES[p].label}</span>
-              <span className="plan-price">{PRICES[p].price}</span>
-              <span className="plan-period">{PRICES[p].period}</span>
-            </button>
-          ))}
+          {(['standard', 'hard'] as Plan[]).map((p) => {
+            const have = owned === p || (owned === 'hard' && p === 'standard');
+            return (
+              <button
+                key={p}
+                role="radio"
+                aria-checked={plan === p}
+                disabled={have}
+                className={`plan${plan === p ? ' is-on' : ''}`}
+                onClick={() => setPlan(p)}
+              >
+                {p === 'hard' && !have && <span className="plan-flag">Everything</span>}
+                <span className="plan-name">{PRICES[p].label}</span>
+                <span className="plan-price">{PRICES[p].price}</span>
+                <span className="plan-period">{have ? 'You have this' : PRICES[p].period}</span>
+                <span className="plan-blurb">{PRICES[p].blurb}</span>
+              </button>
+            );
+          })}
         </div>
 
         {configured ? (
@@ -62,13 +68,11 @@ export function Paywall({ onClose, onUnlocked }: { onClose: () => void; onUnlock
               onUnlocked();
             }}
           >
-            Dev only: simulate a {PRICES[plan].label.toLowerCase()} purchase
+            Dev only: simulate buying {PRICES[plan].label}
           </button>
         )}
 
-        <p className="paywall-fine">
-          Payments are processed securely by Stripe. The monthly plan renews automatically and you can cancel any time.
-        </p>
+        <p className="paywall-fine">Payments are processed securely by Stripe. One payment, no subscription, nothing renews.</p>
       </div>
     </Modal>
   );

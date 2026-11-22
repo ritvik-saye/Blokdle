@@ -1953,9 +1953,89 @@ kbd {
   }
 }
 
-/* Very short screens: the tip line is the first thing to go. */
+/* Very short screens: keep "Tap to rotate blocks", drop the rest of the tip. */
 @media (max-width: 899px) and (max-height: 700px) {
-  .tray-tip {
+  .tray-tip .tip-more {
     display: none;
   }
+}
+
+/* ───────────── Rotate tip ───────────── */
+.tip-rotate {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+.tip-rotate svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ───────────── Hints cost an ad ───────────── */
+.ad-badge {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.house-ad {
+  display: grid;
+  gap: 16px;
+}
+.house-ad-tag {
+  justify-self: start;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+.house-ad-card {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 22px 18px;
+  border-radius: 14px;
+  background: var(--paper-deep);
+  border: 1px solid var(--rule);
+}
+.house-ad-card h3 {
+  font-family: var(--display);
+  font-size: 22px;
+  margin: 6px 0 0;
+}
+.house-ad-card p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.plan:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.plan-blurb {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  margin-top: 4px;
+}
+.tier-lock {
+  font-size: 0.85em;
+  opacity: 0.7;
 }

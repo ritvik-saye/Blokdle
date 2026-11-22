@@ -206,4 +206,6 @@ function clone(g: GameState): GameState {
   };
 }
 
-export const HINTS_ALLOWED: Record<Mode, number> = { daily: 1, hard: 0, unlimited: 2, practice: 1 };
+/** Hints per board: as many as you like, but outside practice each one costs a short ad. */
+export const HINTS_ALLOWED: Record<Mode, number> = { daily: Infinity, hard: Infinity, unlimited: Infinity, practice: 1 };
+export const HINT_NEEDS_AD: Record<Mode, boolean> = { daily: true, hard: true, unlimited: true, practice: false };

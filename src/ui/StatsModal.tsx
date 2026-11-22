@@ -4,7 +4,7 @@ import { UNLIMITED_TIERS } from '../engine/specs';
 import { TIERS, type Tier } from '../engine/types';
 import { combine, MOVE_BUCKET_LABELS, formatTime, liveStreak, loadStats, type ModeStats } from '../game/stats';
 import { Modal } from './Modal';
-import { tierLabel } from './TierMark';
+import { unlimitedLabel } from './TierMark';
 
 type Tab = 'daily' | 'hard' | 'unlimited';
 
@@ -32,7 +32,7 @@ export function StatsModal({ onClose, initial = 'daily' }: { onClose: () => void
         <div className="subtabs">
           {(['all', ...UNLIMITED_TIERS] as const).map((t) => (
             <button key={t} className={utier === t ? 'is-on' : ''} onClick={() => setUtier(t)}>
-              {t === 'all' ? 'All' : tierLabel(t)}
+              {t === 'all' ? 'All' : unlimitedLabel(t)}
             </button>
           ))}
         </div>

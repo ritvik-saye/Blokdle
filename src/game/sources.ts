@@ -83,15 +83,21 @@ export async function loadDay(mode: 'daily' | 'hard', day: number): Promise<Load
 
 const SEEN_KEY = 'unlimited-seen';
 
-/** Unlimited difficulty for a deck puzzle. */
-export function unlimitedTierOf(p: PackedPuzzle): Tier {
-  return p.t === 'gentle' ? 'steady' : p.t;
+/**
+ * Unlimited level for a deck puzzle. Boards from the daily pool are Steady or
+ * Tricky; the Hard pool's boards make up Unlimited's Hard level (stored as
+ * 'fiendish', shown as "Hard"), which needs the bigger plan.
+ */
+export function unlimitedTierOf(p: PackedPuzzle, inHardPool: boolean): Tier {
+  if (inHardPool) return 'fiendish';
+  return p.t === 'gentle' || p.t === 'steady' ? 'steady' : 'tricky';
 }
 
 /** Deal an unseen deck puzzle of the given tier, in a random orientation. */
 export async function dealUnlimited(tier: Tier): Promise<{ puzzle: Puzzle; index: number; turn: number }> {
   const deck = await loadDeck();
-  const pool = deck.puzzles.map((p, i) => ({ p, i })).filter((x) => unlimitedTierOf(x.p) === tier);
+  const hard = new Set(deck.hard);
+  const pool = deck.puzzles.map((p, i) => ({ p, i })).filter((x) => unlimitedTierOf(x.p, hard.has(x.i)) === tier);
   const seen = new Set(store.get<number[]>(SEEN_KEY) ?? []);
   let fresh = pool.filter((x) => !seen.has(x.i));
   if (!fresh.length) {
