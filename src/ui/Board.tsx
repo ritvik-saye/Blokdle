@@ -56,7 +56,9 @@ export function Board({
 
   const drawn: { i: number; pl: Place }[] = override
     ? override.pieces.map((i) => ({ i, pl: puzzle.solution[i] }))
-    : game.at.flatMap((pl, i) => (pl ? [{ i, pl }] : []));
+    : // When the answer is shown, wrong blocks are left out so the answer reads cleanly
+      // (they'd otherwise overlap the faded solution).
+      game.at.flatMap((pl, i) => (pl && !(reveal && wrong.includes(i)) ? [{ i, pl }] : []));
 
   return (
     <div
