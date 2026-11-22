@@ -9,6 +9,7 @@ import { HelpModal } from './ui/HelpModal';
 import { Home } from './ui/Home';
 import { Paywall } from './ui/Paywall';
 import { StatsModal } from './ui/StatsModal';
+import { ConsentBanner, CookieChoices, shouldAskConsent } from './ui/Consent';
 
 type Screen = { kind: 'home' } | { kind: 'play'; mode: Mode; tier: Tier; n: number };
 
@@ -21,7 +22,8 @@ export default function App() {
     if (m === 'unlimited' && !canPlayTier(tier)) return { kind: 'home' };
     return m ? { kind: 'play', mode: m, tier, n: 0 } : { kind: 'home' };
   });
-  const [modal, setModal] = useState<'help' | 'stats' | 'paywall' | null>(() =>
+  const [askConsent, setAskConsent] = useState(shouldAskConsent);
+  const [modal, setModal] = useState<'help' | 'stats' | 'paywall' | 'cookies' | null>(() =>
     window.location.hash === '#unlimited' && !canPlayTier(tier) ? 'paywall' : store.get<boolean>('seen-help') ? null : 'help',
   );
   // Which plan the paywall suggests, and the Unlimited level to open once bought.
@@ -102,6 +104,7 @@ export default function App() {
           onPlay={play}
           onHelp={() => setModal('help')}
           onStats={() => setModal('stats')}
+          onCookies={() => setModal('cookies')}
           unlimitedTier={tier}
           unlimitedLocked={!unlocked}
         />
@@ -146,6 +149,8 @@ export default function App() {
           {hasUnlimited() && canPlayTier('fiendish') ? 'Unlimited + Hard unlocked' : 'Unlimited unlocked'}. Thank you for supporting Blokdle!
         </div>
       )}
+      {modal === 'cookies' && <CookieChoices onClose={() => setModal(null)} />}
+      {askConsent && modal === null && <ConsentBanner onDone={() => setAskConsent(false)} />}
       {modal === 'stats' && (
         <StatsModal
           onClose={closeStats}
