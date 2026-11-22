@@ -1153,46 +1153,6 @@ kbd {
   color: var(--ink-3);
 }
 
-.glyphs {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-bottom: 18px;
-}
-
-.glyph {
-  display: inline-block;
-  width: 18px;
-  height: 18px;
-  border-radius: 3px;
-  vertical-align: -3px;
-}
-
-.glyphs .glyph {
-  animation: pop 0.3s ease-out both;
-}
-
-.g-clean {
-  background: #2a9d8f;
-}
-.g-one {
-  background: #f2c14e;
-}
-.g-two {
-  background: #ec8a3a;
-}
-.g-three {
-  background: #c2413b;
-}
-.g-hint {
-  background: #f7e7a6;
-  box-shadow: inset 0 0 0 2px #e0b867;
-}
-.g-miss {
-  background: var(--ink-3);
-}
-
 .result-actions {
   display: flex;
   justify-content: center;

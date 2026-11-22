@@ -3,7 +3,7 @@ import type { DayInfo } from '../engine/calendar';
 import { UNLIMITED_TIERS } from '../engine/specs';
 import type { Puzzle, Tier } from '../engine/types';
 import type { GameState, Mode } from '../game/rules';
-import { pieceGlyph, shareText } from '../game/share';
+import { shareText } from '../game/share';
 import { formatTime } from '../game/stats';
 import { betterThanPercent, fetchStats, levelKey, submitResult, type CommunityStats } from '../game/community';
 import { savedGame } from '../game/useSession';
@@ -25,14 +25,6 @@ interface Props {
   onStats: () => void;
 }
 
-const GLYPH_CLASS: Record<string, string> = {
-  '🟩': 'g-clean',
-  '🟨': 'g-one',
-  '🟧': 'g-two',
-  '🟥': 'g-three',
-  '💡': 'g-hint',
-  '⬛': 'g-miss',
-};
 
 export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onReveal, onNext, onPlay, onStats }: Props) {
   const [copied, setCopied] = useState<'copied' | 'shared' | 'failed' | null>(null);
@@ -141,12 +133,6 @@ export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onRe
           }
         </div>
       )}
-
-      <div className="glyphs" aria-label="Your piece-by-piece result">
-        {puzzle.pieces.map((_, i) => (
-          <span key={i} className={`glyph ${GLYPH_CLASS[pieceGlyph(game, i)]}`} style={{ animationDelay: `${i * 45}ms` }} />
-        ))}
-      </div>
 
       {!won && !revealed && (
         <div className="result-actions reveal-row">

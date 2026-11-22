@@ -148,12 +148,12 @@ describe('stats', () => {
 });
 
 describe('share', () => {
-  it('shows one square per piece and never the board', () => {
+  it('shares the outcome and never the board', () => {
     let g = newGame(P, 'daily');
     for (let i = 0; i < sol.length; i++) g = must(placePiece(P, g, i, sol[i]));
     const text = shareText({ puzzle: P, game: g, mode: 'daily', dayNumber: 12, weekday: 3, url: 'https://example.test/' });
     expect(text).toContain('Blokdle #12 · Wed');
-    expect(text).toContain('🟩🟩🟩🟩🟩');
+    expect(text).not.toMatch(/[🟩🟨🟧🟥💡⬛]/u);
     expect(text).toContain('Solved in');
     expect(text).not.toMatch(/\/\d/); // no "x/8" anywhere
     expect(text).not.toMatch(/\d+,\d+/);
