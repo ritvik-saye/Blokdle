@@ -72,6 +72,9 @@ export function HelpModal({ onClose, onPractice }: { onClose: () => void; onPrac
           <kbd>→</kbd>
           <kbd>↓</kbd> move it · <kbd>R</kbd> turn · <kbd>Enter</kbd> place · <kbd>⌫</kbd> lift · <kbd>H</kbd> hint · <kbd>Esc</kbd> cancel
         </p>
+        <p className="legal-links">
+          <a href="/privacy.html">Privacy policy</a> · <a href="/terms.html">Terms of use</a>
+        </p>
       </div>
     </Modal>
   );

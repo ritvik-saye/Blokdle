@@ -72,7 +72,10 @@ export function Paywall({ suggest = 'standard', onClose, onUnlocked }: { suggest
           </button>
         )}
 
-        <p className="paywall-fine">Payments are processed securely by Stripe. One payment, no subscription, nothing renews.</p>
+        <p className="paywall-fine">
+          Payments are processed securely by Stripe. One payment, no subscription, nothing renews. By buying you agree to the{' '}
+          <a href="/terms.html">terms</a>.
+        </p>
       </div>
     </Modal>
   );

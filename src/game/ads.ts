@@ -11,6 +11,8 @@
  * hint always costs an ad. See docs/ADS.md.
  */
 
+import { adsAllowed } from './consent';
+
 type BreakStatus = 'viewed' | 'dismissed' | 'notReady' | 'timeout' | 'error' | 'noAdPreloaded' | 'frequencyCapped' | 'ignored' | 'other';
 
 interface Placement {
@@ -41,7 +43,8 @@ let loaded = false;
 
 /** Load the AdSense script once (call early so a rewarded ad can preload). */
 export function loadAds() {
-  if (loaded || !networkAdsConfigured() || typeof document === 'undefined') return;
+  // Only after the player agreed to Google's cookies (see consent.ts).
+  if (loaded || !adsAllowed() || typeof document === 'undefined') return;
   loaded = true;
   const s = document.createElement('script');
   s.async = true;
@@ -64,7 +67,9 @@ export type AdResult = 'viewed' | 'dismissed' | 'unavailable';
  * when there was no ad to show.
  */
 export function showRewardedAd(hooks: { onStart?: () => void; onEnd?: () => void } = {}): Promise<AdResult> {
-  if (!networkAdsConfigured() || !window.adBreak) return Promise.resolve('unavailable');
+  if (!adsAllowed()) return Promise.resolve('unavailable');
+  loadAds();
+  if (!window.adBreak) return Promise.resolve('unavailable');
   return new Promise((resolve) => {
     let done = false;
     let started = false;

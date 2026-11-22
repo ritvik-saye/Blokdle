@@ -20,6 +20,7 @@ interface Props {
   onStats: () => void;
   unlimitedTier: Tier;
   unlimitedLocked: boolean;
+  onCookies: () => void;
 }
 
 function useDayPuzzle(mode: 'daily' | 'hard', day: DayInfo) {
@@ -44,7 +45,7 @@ function statusLine(g: GameState | null, total: number | undefined) {
   return placed > 0 ? `In progress · ${placed} of ${total ?? '?'} placed` : null;
 }
 
-export function Home({ onPlay, onHelp, onStats, unlimitedTier, unlimitedLocked }: Props) {
+export function Home({ onPlay, onHelp, onStats, onCookies, unlimitedTier, unlimitedLocked }: Props) {
   const [day, setDay] = useState(() => today());
   const rollover = useCallback(() => setDay(today()), []);
   const daily = useDayPuzzle('daily', day);
@@ -162,7 +163,13 @@ export function Home({ onPlay, onHelp, onStats, unlimitedTier, unlimitedLocked }
       </nav>
 
       <footer className="home-foot">
-        New blockers every midnight, your time. Mondays are steady, the week gets trickier, and Sundays are fiendish.
+        <p>New blockers every midnight, your time. Mondays are steady, the week gets trickier, and Sundays are fiendish.</p>
+        <p className="legal-links">
+          <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> ·{' '}
+          <button className="link-inline" onClick={onCookies}>
+            Cookie choices
+          </button>
+        </p>
       </footer>
     </main>
   );
