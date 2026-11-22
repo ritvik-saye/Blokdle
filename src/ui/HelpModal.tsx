@@ -65,12 +65,6 @@ export function HelpModal({ onClose, onPractice }: { onClose: () => void; onPrac
           <dd>Over 800 verified boards at Steady or Tricky ($9 once), or with Hard too ($16 once). Each one has exactly one solution.</dd>
         </dl>
 
-        <h3>Your result</h3>
-        <p className="muted">
-          Sharing gives one square per block, largest first: <span className="glyph g-clean" /> never moved, <span className="glyph g-one" /> moved once,{' '}
-          <span className="glyph g-two" /> twice, <span className="glyph g-three" /> three times, <span className="glyph g-hint" /> hinted. It doesn’t give the board away.
-        </p>
-
         <h3>Keyboard</h3>
         <p className="muted keys">
           <kbd>1</kbd>–<kbd>8</kbd> pick a block · <kbd>←</kbd>
