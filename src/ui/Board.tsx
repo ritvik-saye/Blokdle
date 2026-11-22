@@ -1,7 +1,7 @@
 import type { CSSProperties, PointerEvent as RPointerEvent, Ref } from 'react';
 import type { Place, Puzzle } from '../engine/types';
 import type { GameState } from '../game/rules';
-import { isLocked } from '../game/rules';
+import { isLocked, misplaced } from '../game/rules';
 import { Blocker, Patch } from './Patch';
 import { patchColor } from './palette';
 
@@ -42,7 +42,7 @@ export function Board({
   justLanded,
   celebrate,
   reveal,
-  wrong = [],
+  wrong: wrongIn,
   override,
   selected,
   onPiecePointerDown,
@@ -53,6 +53,9 @@ export function Board({
   const cx = puzzle.w / 2;
   const cy = puzzle.h / 2;
   const style = { width: W, height: H, '--cell': `${cell}px` } as CSSProperties;
+  // Wrong blocks are worked out here when not given, so every view of a revealed
+  // board (game screen, home preview) hides them the same way.
+  const wrong = wrongIn ?? (reveal ? misplaced(puzzle, game) : []);
 
   const drawn: { i: number; pl: Place }[] = override
     ? override.pieces.map((i) => ({ i, pl: puzzle.solution[i] }))

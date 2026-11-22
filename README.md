@@ -3,9 +3,10 @@
 A daily block puzzle. Same 8×8 board and the same eight blocks every day; only the
 three grey blockers (1×1, 1×2, 1×3) move. Fit every block. There's exactly one way.
 
-- **Daily**: one board for everyone, Monday easiest → Sunday hardest. One hint.
-- **Hard**: the day's hardest board. No hints.
-- **Unlimited**: paid ($2/month or $10 lifetime). See `docs/PAYMENTS.md`.
+- **Daily**: one board for everyone, Monday easiest → Sunday hardest.
+- **Hard**: the day's hardest board.
+- **Unlimited**: paid, one-time: $9 (Steady and Tricky) or $16 (adds Hard). See `docs/PAYMENTS.md`.
+- **Hints**: each one costs a short rewarded ad. See `docs/ADS.md`.
 
 There are no limits: move blocks as often as you like. A move counter and timer track
 every level; placing each block once (8 moves) is a perfect game.

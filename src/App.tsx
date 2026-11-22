@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Tier } from './engine/types';
 import type { Mode } from './game/rules';
-import { handleCheckoutReturn, hasUnlimited } from './game/billing';
+import { canPlayTier, handleCheckoutReturn, hasUnlimited, type Plan } from './game/billing';
 import { flushPending } from './game/community';
 import { store } from './game/storage';
 import { Game } from './ui/Game';
@@ -18,12 +18,14 @@ export default function App() {
   const [tier, setTier] = useState<Tier>(() => store.get<Tier>('unlimited-tier') ?? 'steady');
   const [screen, setScreen] = useState<Screen>(() => {
     const m = MODE_HASH[window.location.hash];
-    if (m === 'unlimited' && !hasUnlimited()) return { kind: 'home' };
+    if (m === 'unlimited' && !canPlayTier(tier)) return { kind: 'home' };
     return m ? { kind: 'play', mode: m, tier, n: 0 } : { kind: 'home' };
   });
   const [modal, setModal] = useState<'help' | 'stats' | 'paywall' | null>(() =>
-    window.location.hash === '#unlimited' && !hasUnlimited() ? 'paywall' : store.get<boolean>('seen-help') ? null : 'help',
+    window.location.hash === '#unlimited' && !canPlayTier(tier) ? 'paywall' : store.get<boolean>('seen-help') ? null : 'help',
   );
+  // Which plan the paywall suggests, and the Unlimited level to open once bought.
+  const [want, setWant] = useState<{ plan: Plan; tier: Tier }>(() => ({ plan: hasUnlimited() ? 'hard' : 'standard', tier }));
   const [unlocked, setUnlocked] = useState(hasUnlimited);
   const [thanks, setThanks] = useState(false);
 
@@ -32,26 +34,38 @@ export default function App() {
     void flushPending();
   }, []);
 
-  // Coming back from Stripe checkout (or refreshing a monthly plan).
+  // Coming back from Stripe checkout.
   useEffect(() => {
     handleCheckoutReturn().then((plan) => {
       setUnlocked(hasUnlimited());
       if (plan) {
         setThanks(true);
         setModal(null);
-        setScreen({ kind: 'play', mode: 'unlimited', tier: store.get<Tier>('unlimited-tier') ?? 'steady', n: 0 });
+        const t = store.get<Tier>('unlimited-tier') ?? 'steady';
+        setScreen({ kind: 'play', mode: 'unlimited', tier: canPlayTier(t) ? t : 'tricky', n: 0 });
       }
     });
   }, []);
 
   const play = useCallback(
     (mode: Mode, t?: Tier) => {
-      // Unlimited is the paid mode.
-      if (mode === 'unlimited' && !hasUnlimited()) {
+      const nt = t ?? tier;
+      // Unlimited is the paid mode; its Hard level needs the bigger plan.
+      if (mode === 'unlimited' && !canPlayTier(nt)) {
+        // Without the Hard plan, a remembered Hard level falls back to Tricky.
+        const fallback = hasUnlimited() && !t ? 'tricky' : null;
+        if (fallback) {
+          setTier(fallback);
+          store.set('unlimited-tier', fallback);
+          setModal(null);
+          setScreen((s) => ({ kind: 'play', mode, tier: fallback, n: s.kind === 'play' ? s.n + 1 : 0 }));
+          window.history.replaceState(null, '', '#unlimited');
+          return;
+        }
+        setWant({ plan: hasUnlimited() || nt === 'fiendish' ? 'hard' : 'standard', tier: nt });
         setModal('paywall');
         return;
       }
-      const nt = t ?? tier;
       if (mode === 'unlimited' && t && t !== tier) {
         setTier(t);
         store.set('unlimited-tier', t);
@@ -113,19 +127,23 @@ export default function App() {
       )}
       {modal === 'paywall' && (
         <Paywall
+          suggest={want.plan}
           onClose={() => setModal(null)}
           onUnlocked={() => {
             setUnlocked(true);
             setModal(null);
             setThanks(true);
-            setScreen({ kind: 'play', mode: 'unlimited', tier, n: 0 });
+            const t = canPlayTier(want.tier) ? want.tier : 'tricky';
+            setTier(t);
+            store.set('unlimited-tier', t);
+            setScreen((s) => ({ kind: 'play', mode: 'unlimited', tier: t, n: s.kind === 'play' ? s.n + 1 : 0 }));
             window.history.replaceState(null, '', '#unlimited');
           }}
         />
       )}
       {thanks && (
         <div className="thanks-toast" role="status" onAnimationEnd={() => setThanks(false)}>
-          Unlimited unlocked. Thank you for supporting Blokdle!
+          {hasUnlimited() && canPlayTier('fiendish') ? 'Unlimited + Hard unlocked' : 'Unlimited unlocked'}. Thank you for supporting Blokdle!
         </div>
       )}
       {modal === 'stats' && (

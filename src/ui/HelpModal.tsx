@@ -31,7 +31,7 @@ export function HelpModal({ onClose, onPractice }: { onClose: () => void; onPrac
           </li>
           <li>
             <div>
-              <strong>Tap a block to turn it</strong> before you drag. While dragging you can also press <kbd>R</kbd>, right-click, or tap with a second finger.
+              <strong>Tap to rotate blocks</strong> before you drag. While dragging you can also press <kbd>R</kbd>, right-click, or tap with a second finger.
             </div>
           </li>
           <li>
@@ -44,6 +44,11 @@ export function HelpModal({ onClose, onPractice }: { onClose: () => void; onPrac
               <strong>No limits.</strong> Place, move and pick blocks back up as often as you like. Your score is your time and your total number of moves. <strong>Reset</strong> clears the board, and <strong>Give up</strong> ends the game without showing the answer unless you ask for it.
             </div>
           </li>
+          <li>
+            <div>
+              <strong>Stuck? Watch an ad for a hint.</strong> Each short ad pins one more block in its right place, as many times as you need.
+            </div>
+          </li>
         </ol>
 
         <button className="btn btn-primary btn-wide" onClick={onPractice}>
@@ -53,11 +58,11 @@ export function HelpModal({ onClose, onPractice }: { onClose: () => void; onPrac
         <h3>Three ways to play</h3>
         <dl className="mode-help">
           <dt>Daily</dt>
-          <dd>One blocker layout for everyone, every day. Mondays are steady, the week gets trickier, Sundays are fiendish. One hint if you need it.</dd>
+          <dd>One blocker layout for everyone, every day. Mondays are steady, the week gets trickier, Sundays are fiendish.</dd>
           <dt>Hard</dt>
-          <dd>The daily hard one: the same blocks, blockers placed so it takes several steps of “what if this went here…?” reasoning. No hints.</dd>
+          <dd>The daily hard one: the same blocks, blockers placed so it takes several steps of “what if this went here…?” reasoning.</dd>
           <dt>Unlimited</dt>
-          <dd>Freshly generated blocker layouts at three difficulty levels. Each one is checked for exactly one solution before you see it.</dd>
+          <dd>Over 800 verified boards at Steady or Tricky ($9 once), or with Hard too ($16 once). Each one has exactly one solution.</dd>
         </dl>
 
         <h3>Your result</h3>

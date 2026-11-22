@@ -7,9 +7,10 @@ import { pieceGlyph, shareText } from '../game/share';
 import { formatTime } from '../game/stats';
 import { betterThanPercent, fetchStats, levelKey, submitResult, type CommunityStats } from '../game/community';
 import { savedGame } from '../game/useSession';
+import { canPlayTier } from '../game/billing';
 import { Countdown } from './Countdown';
 import { Icon } from './Icons';
-import { tierLabel } from './TierMark';
+import { unlimitedLabel } from './TierMark';
 
 interface Props {
   puzzle: Puzzle;
@@ -193,7 +194,8 @@ export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onRe
                 className={t === tier ? 'is-on' : ''}
                 onClick={() => (t === tier ? onNext() : onPlay('unlimited', t))}
               >
-                {tierLabel(t)}
+                {unlimitedLabel(t)}
+                {!canPlayTier(t) && <span className="tier-lock"> · $16</span>}
               </button>
             ))}
           </div>
