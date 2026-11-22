@@ -56,7 +56,7 @@ export function Board({
 
   const drawn: { i: number; pl: Place }[] = override
     ? override.pieces.map((i) => ({ i, pl: puzzle.solution[i] }))
-    : game.at.flatMap((pl, i) => (pl && i !== lifting ? [{ i, pl }] : []));
+    : game.at.flatMap((pl, i) => (pl ? [{ i, pl }] : []));
 
   return (
     <div
@@ -96,6 +96,9 @@ export function Board({
           override?.focus === i ? 'is-focus' : '',
           override && override.focus !== undefined && override.focus !== i ? 'is-settled' : '',
           selected === i ? 'is-selected' : '',
+          // Kept in the page (just hidden) while dragged: iPhones keep sending the
+          // finger's events to the element it started on, so it must not vanish.
+          lifting === i && !override ? 'is-lifting' : '',
         ]
           .filter(Boolean)
           .join(' ');

@@ -270,11 +270,23 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
     [puzzle, cell],
   );
 
+  /** Removes the window listeners of the drag in progress (set by startDrag). */
+  const detachRef = useRef<(() => void) | null>(null);
+  const endDragRef = useRef<(cancel: boolean) => void>(() => undefined);
+  const rotateDragRef = useRef<() => void>(() => undefined);
+
   const startDrag = useCallback(
     (e: RPointerEvent<HTMLDivElement>, piece: number, from: 'tray' | 'board') => {
       const g = gameRef.current;
-      if (g.status !== 'playing' || dragRef.current) return;
+      if (g.status !== 'playing') return;
       if (e.button !== undefined && e.button > 0) return;
+      // A finger can only be in one place: if an old drag never finished, drop it.
+      if (dragRef.current) {
+        detachRef.current?.();
+        detachRef.current = null;
+        dragRef.current = null;
+        setDrag(null);
+      }
       if (from === 'board' && isLocked(g, piece)) {
         flash('Hinted pieces are pinned in place.');
         sfx.nope();
@@ -301,6 +313,53 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
         fromScale: rect.width / (w * cell),
       };
       dragRef.current = d;
+
+      // Listen for the finger lifting *right now*, not after the next render:
+      // a quick tap on a phone can lift before React gets round to it.
+      const id = e.pointerId;
+      const move = (ev: PointerEvent) => {
+        const cur = dragRef.current;
+        if (!cur || ev.pointerId !== id) return;
+        const moved = Math.hypot(ev.clientX - cur.sx, ev.clientY - cur.sy) > 6;
+        const nd = { ...cur, x: ev.clientX, y: ev.clientY, active: cur.active || moved };
+        if (!cur.active && nd.active) sfx.pick();
+        dragRef.current = nd;
+        setDrag(nd);
+      };
+      const up = (ev: PointerEvent) => ev.pointerId === id && endDragRef.current(false);
+      const cancel = (ev: PointerEvent) => ev.pointerId === id && endDragRef.current(true);
+      const second = (ev: PointerEvent) => {
+        // A second finger while dragging turns the piece.
+        if (ev.pointerId !== id && dragRef.current?.active) {
+          ev.preventDefault();
+          rotateDragRef.current();
+        }
+      };
+      const ctx = (ev: MouseEvent) => {
+        if (dragRef.current?.active) {
+          ev.preventDefault();
+          rotateDragRef.current();
+        }
+      };
+      const abandon = () => endDragRef.current(true);
+      const hidden = () => document.hidden && abandon();
+      window.addEventListener('pointermove', move, { passive: true });
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', cancel);
+      window.addEventListener('pointerdown', second);
+      window.addEventListener('contextmenu', ctx);
+      window.addEventListener('blur', abandon);
+      document.addEventListener('visibilitychange', hidden);
+      detachRef.current = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', cancel);
+        window.removeEventListener('pointerdown', second);
+        window.removeEventListener('contextmenu', ctx);
+        window.removeEventListener('blur', abandon);
+        document.removeEventListener('visibilitychange', hidden);
+      };
+
       setDrag(d);
       setKb(null);
       running.current = true;
@@ -322,6 +381,8 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
   const endDrag = useCallback(
     (cancel: boolean) => {
       const d = dragRef.current;
+      detachRef.current?.();
+      detachRef.current = null;
       if (!d) return;
       dragRef.current = null;
       const g = gameRef.current;
@@ -357,6 +418,8 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
           { duration: 170, easing: 'cubic-bezier(.3,.7,.3,1)' },
         );
         anim.onfinish = finish;
+        // If the animation never reports back (tab hidden, element gone), clear anyway.
+        window.setTimeout(finish, 400);
       };
 
       if (t && t.over) {
@@ -388,50 +451,10 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
     [puzzle, computeTarget, apply, commit, flash],
   );
 
-  useEffect(() => {
-    if (!drag) return;
-    const move = (e: PointerEvent) => {
-      const d = dragRef.current;
-      if (!d) return;
-      if (e.pointerId !== d.pointerId) return;
-      const moved = Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 6;
-      const nd = { ...d, x: e.clientX, y: e.clientY, active: d.active || moved };
-      if (!d.active && nd.active) sfx.pick();
-      dragRef.current = nd;
-      setDrag(nd);
-    };
-    const up = (e: PointerEvent) => {
-      if (dragRef.current && e.pointerId === dragRef.current.pointerId) endDrag(false);
-    };
-    const cancel = (e: PointerEvent) => {
-      if (dragRef.current && e.pointerId === dragRef.current.pointerId) endDrag(true);
-    };
-    const down = (e: PointerEvent) => {
-      // A second finger (or right click) while dragging turns the piece.
-      if (dragRef.current && e.pointerId !== dragRef.current.pointerId) {
-        e.preventDefault();
-        rotateDrag();
-      }
-    };
-    const ctx = (e: MouseEvent) => {
-      if (dragRef.current) {
-        e.preventDefault();
-        rotateDrag();
-      }
-    };
-    window.addEventListener('pointermove', move, { passive: true });
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', cancel);
-    window.addEventListener('pointerdown', down);
-    window.addEventListener('contextmenu', ctx);
-    return () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', cancel);
-      window.removeEventListener('pointerdown', down);
-      window.removeEventListener('contextmenu', ctx);
-    };
-  }, [drag !== null, endDrag, rotateDrag]); // eslint-disable-line react-hooks/exhaustive-deps
+  endDragRef.current = endDrag;
+  rotateDragRef.current = rotateDrag;
+  // Never leave listeners behind when the game screen closes.
+  useEffect(() => () => detachRef.current?.(), []);
 
   // ---------- hint ----------
   const takeHint = useCallback(() => {
