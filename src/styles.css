@@ -1904,3 +1904,58 @@ kbd {
 .patch.on-board.is-lifting {
   opacity: 0;
 }
+
+/* ───────────── Phones: everything on one screen ─────────────
+   Board and tray are sized in Game.tsx (fitPhone) so both fit on screen at once;
+   these rules keep everything around them compact. */
+@media (max-width: 899px) {
+  .play {
+    padding-bottom: 6px;
+  }
+  .play-head {
+    min-height: 52px;
+  }
+  .play-title-main {
+    font-size: 18px;
+  }
+  .play-body {
+    padding-top: 8px;
+  }
+  .status-row {
+    margin-bottom: 8px;
+    min-height: 32px;
+  }
+  /* Messages float over the screen instead of taking up room. */
+  .toast-slot {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 70;
+    min-height: 0;
+    padding: 0 16px;
+    pointer-events: none;
+    justify-content: center;
+  }
+  .toast {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  }
+  .tray-tip {
+    font-size: 12px;
+    margin: 10px 0 8px;
+  }
+  .tray {
+    gap: 10px 12px; /* keep in sync with PHONE_TRAY_GAP in fit.ts */
+    padding: 0;
+  }
+  .tray-slot {
+    gap: 0;
+  }
+}
+
+/* Very short screens: the tip line is the first thing to go. */
+@media (max-width: 899px) and (max-height: 700px) {
+  .tray-tip {
+    display: none;
+  }
+}

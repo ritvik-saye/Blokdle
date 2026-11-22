@@ -23,6 +23,7 @@ import {
 import { formatTime } from '../game/stats';
 import { useSession } from '../game/useSession';
 import { Board, type Ghost } from './Board';
+import { fitPhone } from './fit';
 import { Icon } from './Icons';
 import { Patch } from './Patch';
 import { patchColor } from './palette';
@@ -167,22 +168,43 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
       if (!el) return;
       const wide = window.innerWidth >= 900;
       const availW = el.clientWidth;
-      const availH = window.innerHeight - (wide ? 190 : 330);
-      const byW = Math.floor(availW / puzzle.w);
-      const byH = Math.floor(Math.max(availH, 240) / puzzle.h);
-      const c = Math.max(26, Math.min(64, byW, wide ? byH : byW + 100, byH + 12));
-      setCell(c);
-      setUnit(Math.max(12, Math.min(26, Math.round(c * (wide ? 0.62 : 0.5)))));
+      if (wide) {
+        // Desktop: board on the left, tray beside it.
+        const byW = Math.floor(availW / puzzle.w);
+        const byH = Math.floor(Math.max(window.innerHeight - 190, 240) / puzzle.h);
+        const c = Math.max(26, Math.min(64, byW, byH));
+        setCell(c);
+        setUnit(Math.max(12, Math.min(26, Math.round(c * 0.62))));
+        return;
+      }
+      // Phone/tablet portrait: board above tray. Size them so both fit on screen
+      // together, using the real visible height (minus the browser's bars).
+      const height = window.visualViewport?.height ?? window.innerHeight;
+      const outer = (sel: string) => {
+        const n = document.querySelector<HTMLElement>(sel);
+        if (!n) return 0;
+        const cs = getComputedStyle(n);
+        return n.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
+      };
+      const chrome =
+        outer('.play-head') + outer('.status-row') + outer('.tray-tip') + 8 /* body top */ + 10 /* above tray */ + 16; /* page bottom padding + breathing room */
+      const g = gameRef.current;
+      const turned = g.at.map((pl, i) => pl === null && g.turned[i]);
+      const fit = fitPhone({ boardW: puzzle.w, boardH: puzzle.h, pieces: puzzle.pieces, turned, width: availW, height, chrome });
+      setCell(fit.cell);
+      setUnit(fit.unit);
     };
     measure();
     const ro = new ResizeObserver(measure);
     if (wrapRef.current) ro.observe(wrapRef.current);
     window.addEventListener('resize', measure);
+    window.visualViewport?.addEventListener('resize', measure);
     return () => {
       ro.disconnect();
       window.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
     };
-  }, [puzzle.w, puzzle.h]);
+  }, [puzzle]);
 
   // ---------- clock ----------
   useEffect(() => {
