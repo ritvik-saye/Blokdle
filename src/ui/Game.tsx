@@ -6,7 +6,10 @@ import {
   applyHint,
   dims,
   fits,
+  answerShown,
   giveUp,
+  resetBoard,
+  revealAnswer,
   HINTS_ALLOWED,
   isLocked,
   liftPiece,
@@ -547,7 +550,9 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
     ghost = { piece: kb.piece, place, valid: fits(puzzle, game, kb.piece, place) };
   }
 
-  const wrong = game.status === 'lost' ? misplaced(puzzle, game) : [];
+  const shown = answerShown(game);
+  const wrong = shown ? misplaced(puzzle, game) : [];
+  const canReset = playing && game.at.some((pl, i) => pl && !game.hinted[i]);
   const title =
     mode === 'daily'
       ? `No. ${day?.number} · ${WEEKDAYS[day?.weekday ?? 0]}`
@@ -569,17 +574,32 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
 
   const confirmGiveUp = () => {
     setMenu(false);
-    if (!window.confirm('Reveal the answer? This counts as a loss.')) return;
+    if (!window.confirm('Give up on this board? It will count as not solved. The answer stays hidden unless you ask to see it.')) return;
     const next = giveUp(gameRef.current);
     sfx.lose();
+    setKb(null);
     commit({ ...next, elapsed: clockRef.current });
     setShowResult(true);
+  };
+  const doReset = () => {
+    const g = gameRef.current;
+    const placedNow = g.at.filter((pl, i) => pl && !g.hinted[i]).length;
+    if (placedNow >= 2 && !window.confirm('Clear the board? Every block goes back to the tray (hinted blocks stay).')) return;
+    const next = resetBoard(g);
+    if (!next) return;
+    setKb(null);
+    sfx.pick();
+    commit({ ...next, elapsed: clockRef.current });
+    flash('Board cleared.');
+  };
+  const showAnswer = () => {
+    commit(revealAnswer(gameRef.current));
   };
   const doRestart = () => {
     setMenu(false);
     const g = gameRef.current;
     if (g.status === 'playing' && g.landed.length > 0) {
-      if (!window.confirm('Start this board over? The current attempt counts as a loss.')) return;
+      if (!window.confirm('Start this board over? The current attempt counts as given up.')) return;
       commit({ ...giveUp(g), elapsed: clockRef.current });
     }
     clockRef.current = 0;
@@ -639,11 +659,6 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
                   Restart this board
                 </button>
               )}
-              {playing && (
-                <button role="menuitem" className="danger" onClick={confirmGiveUp}>
-                  Reveal the answer
-                </button>
-              )}
             </div>
           )}
         </div>
@@ -657,14 +672,24 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
               <b>{placedCount}</b>
               <span className="of">/ {puzzle.pieces.length}</span>
             </div>
-            {HINTS_ALLOWED[mode] > 0 ? (
-              <button className="hint-btn" onClick={takeHint} disabled={!playing || hintsLeft <= 0 || !order}>
-                <Icon name="hint" />
-                Hint{hintsLeft > 0 ? ` · ${hintsLeft}` : ''}
+            <div className="status-actions">
+              <button className="hint-btn" onClick={doReset} disabled={!canReset} title="Put every block back in the tray">
+                <Icon name="reset" />
+                Reset
               </button>
-            ) : (
-              <span className="no-hints">No hints in Hard</span>
-            )}
+              {HINTS_ALLOWED[mode] > 0 ? (
+                <button className="hint-btn" onClick={takeHint} disabled={!playing || hintsLeft <= 0 || !order}>
+                  <Icon name="hint" />
+                  Hint{hintsLeft > 0 ? ` · ${hintsLeft}` : ''}
+                </button>
+              ) : (
+                <span className="no-hints">No hints</span>
+              )}
+              <button className="hint-btn give-up" onClick={confirmGiveUp} disabled={!playing}>
+                <Icon name="flag" />
+                Give up
+              </button>
+            </div>
           </div>
           <Board
             puzzle={puzzle}
@@ -675,7 +700,7 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
             lifting={drag?.active && drag.from === 'board' ? drag.piece : null}
             justLanded={justLanded}
             celebrate={celebrate}
-            reveal={game.status === 'lost'}
+            reveal={shown}
             wrong={wrong}
             selected={kb?.piece ?? null}
             onPiecePointerDown={(e, i) => startDrag(e, i, 'board')}
@@ -697,7 +722,8 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
               mode={mode}
               tier={tier}
               day={day}
-              onWalkthrough={steps ? () => setWalk(true) : undefined}
+              onWalkthrough={steps && (game.status === 'won' || shown) ? () => setWalk(true) : undefined}
+              onReveal={showAnswer}
               onNext={() => {
                 setShowResult(false);
                 setCelebrate(false);

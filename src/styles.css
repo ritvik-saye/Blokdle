@@ -1861,3 +1861,39 @@ kbd {
   font-size: 13.5px;
   color: var(--ink-3);
 }
+
+/* ───────────── Board actions ───────────── */
+.status-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-actions .hint-btn {
+  padding: 7px 10px 7px 8px;
+  font-size: 13.5px;
+}
+
+.hint-btn.give-up:hover:not(:disabled) {
+  border-color: #c2413b;
+  color: #c2413b;
+}
+
+.reveal-row {
+  margin: -4px 0 14px;
+}
+
+@media (max-width: 400px) {
+  .status-actions .hint-btn {
+    padding: 6px 8px 6px 7px;
+    font-size: 12.5px;
+    gap: 4px;
+  }
+  .status-actions .hint-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+  .placed .label {
+    display: none;
+  }
+}

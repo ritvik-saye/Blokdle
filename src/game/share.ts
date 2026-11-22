@@ -36,7 +36,7 @@ export function shareText(opts: {
   const outcome =
     game.status === 'won'
       ? `${isSpotless(puzzle, game) ? 'Spotless' : 'Solved'} in ${formatTime(game.elapsed)} · ${game.moves ?? 0} moves`
-      : `Revealed · ${game.at.filter(Boolean).length}/${puzzle.pieces.length} blocks placed`;
+      : `Gave up · ${game.at.filter(Boolean).length}/${puzzle.pieces.length} blocks placed`;
   const rows = chunk(row, 8);
   return [title, outcome, ...rows, opts.url].join('\n');
 }

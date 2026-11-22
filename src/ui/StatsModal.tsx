@@ -92,7 +92,7 @@ export function StatsModal({ onClose, initial = 'daily' }: { onClose: () => void
           </div>
         ))}
         <div className="dist-row is-lost">
-          <span className="dist-key">Revealed</span>
+          <span className="dist-key">Gave up</span>
           <span className="dist-bar">
             <i style={{ width: `${Math.max(lost ? 8 : 0, (lost / max) * 100)}%` }} />
             <b>{lost}</b>
