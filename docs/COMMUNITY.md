@@ -4,34 +4,33 @@ After a level is solved, the result panel shows how you compare with
 everyone who completed the same level:
 
 > **Better than 72% of players**
-> Average **11.4** moves · 1,284 players finished
+> Average **27.4** moves · 1,284 players finished
 
 - **Daily / Hard:** compared with everyone who played that day's board.
 - **Unlimited:** compared with everyone who played the same board.
 - "Better than" means fewer moves; with equal moves, the faster time wins.
+- Only a player's first solve of a level counts.
 
-Each finished game sends only: the level, a random device id, moves, time
-and hints used. Players can add results but can't read anyone else's.
-The database only ever returns totals.
+## How it works
+The Vercel function `api/community.ts` stores results in an Upstash Redis
+database. Each finished game sends only: the level, a random device id,
+moves, time and hints used. Nobody can read individual results; the function
+only returns totals.
 
-## Setup (about 5 minutes, free tier is plenty)
-1. Create a project at supabase.com.
-2. Open **SQL Editor**, paste the contents of `server/community.sql`, and click **Run**.
-3. Open **Project Settings → API** and copy the **Project URL** and the
-   **anon public** key (not the service_role key).
-4. Add them to `.env`:
-   ```
-   VITE_SUPABASE_URL=https://xxxx.supabase.co
-   VITE_SUPABASE_ANON_KEY=eyJhbGciOi...
-   ```
-5. Restart `npm run dev`, or rebuild and redeploy.
+## Turn it on (one-time, about 2 minutes, free)
+1. Open your project on vercel.com.
+2. Go to the **Storage** tab → **Create Database** (or *Browse Marketplace*) →
+   choose **Upstash for Redis** → pick the free plan → create it.
+3. When asked, **connect it to this project** (all environments).
+   Vercel adds the `KV_REST_API_URL` and `KV_REST_API_TOKEN` settings automatically.
+4. **Redeploy** once (Deployments → ⋯ on the latest one → Redeploy), or just push any commit.
 
-Until these are set, the community box simply doesn't appear; the game never
-shows made-up numbers.
+That's it. Until storage is connected, `/api/community` answers "not configured"
+and the game shows no community box. It never shows made-up numbers.
 
 ## Notes
-- One result per player per level (a replay doesn't count twice).
-- Results that fail to send (e.g. offline) are retried the next time the game opens.
-- Players are identified only per browser, so clearing site data or switching
-  devices counts as a new player. A determined person could submit fake
-  results; adding sign-in later would close that gap.
+- Players are identified per browser, so clearing site data or switching devices
+  counts as a new player. A determined person could send fake results; adding
+  sign-in later would close that gap.
+- Running `npm run dev` locally has no `/api`, so the box doesn't appear there.
+  Use `vercel dev` if you want to test it locally.

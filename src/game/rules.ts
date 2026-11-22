@@ -164,8 +164,6 @@ function settle(p: Puzzle, g: GameState): GameState {
   return g;
 }
 
-/** A spotless solve: every block placed once, no hints. */
-export const isSpotless = (p: Puzzle, g: GameState) => g.status === 'won' && g.hintsUsed === 0 && (g.moves ?? 0) <= p.pieces.length;
 
 /** Give up: the game ends unsolved. The answer is NOT shown (see revealAnswer). */
 export function giveUp(g: GameState): GameState {

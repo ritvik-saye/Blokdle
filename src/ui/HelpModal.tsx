@@ -41,7 +41,7 @@ export function HelpModal({ onClose, onPractice }: { onClose: () => void; onPrac
           </li>
           <li>
             <div>
-              <strong>No limits.</strong> Place, move and pick blocks back up as often as you like. Your score is your time and number of moves; placing each block once is a perfect game. <strong>Reset</strong> clears the board, and <strong>Give up</strong> ends the game without showing the answer unless you ask for it.
+              <strong>No limits.</strong> Place, move and pick blocks back up as often as you like. Your score is your time and your total number of moves. <strong>Reset</strong> clears the board, and <strong>Give up</strong> ends the game without showing the answer unless you ask for it.
             </div>
           </li>
         </ol>

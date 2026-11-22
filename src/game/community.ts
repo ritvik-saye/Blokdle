@@ -3,21 +3,13 @@ import { store } from './storage';
 /**
  * Community stats: how everyone else did on the same level.
  *
- * Backed by a Supabase table (see docs/COMMUNITY.md). Each finished game sends
- * one row: level, a random device id, moves, time and hints. Players can add
- * rows but never read them; the `level_stats` database function returns only
- * totals (players, average moves, how many you beat).
- *
- * Configure in `.env`:
- *   VITE_SUPABASE_URL       https://xxxx.supabase.co
- *   VITE_SUPABASE_ANON_KEY  the project's public "anon" key
- * Without them the feature is off and nothing is shown.
+ * Talks to the Vercel function in `api/community.ts` on the same site, so the
+ * app needs no keys. If storage isn't set up yet (or in local dev, where there
+ * is no /api), requests fail and the game simply shows nothing.
+ * See docs/COMMUNITY.md.
  */
 
-const URL_BASE: string | undefined = import.meta.env.VITE_SUPABASE_URL;
-const ANON_KEY: string | undefined = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-export const communityEnabled = () => Boolean(URL_BASE && ANON_KEY);
+const API: string = import.meta.env.VITE_COMMUNITY_API || '/api/community';
 
 export interface Submission {
   level: string;
@@ -64,60 +56,57 @@ function randomUuid(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-const headers = () => ({
-  apikey: ANON_KEY!,
-  authorization: `Bearer ${ANON_KEY}`,
-  'content-type': 'application/json',
-});
+function parse(j: unknown): CommunityStats | null {
+  const o = j as { players?: number; avgMoves?: number; beaten?: number };
+  if (!o || typeof o.players !== 'number' || o.players < 1) return null;
+  return { players: o.players, avgMoves: Number(o.avgMoves ?? 0), beaten: Number(o.beaten ?? 0) };
+}
 
 const PENDING = 'community-pending';
 
-/** Record a completed level. Failed sends are queued and retried later. */
-export async function submitResult(sub: Submission): Promise<boolean> {
-  if (!communityEnabled()) return false;
+/**
+ * Record a completed level and get the comparison back in one go.
+ * If sending fails it's queued and retried on the next visit.
+ */
+export async function submitResult(sub: Submission): Promise<CommunityStats | null> {
   try {
-    const res = await fetch(`${URL_BASE}/rest/v1/results?on_conflict=level_id,device_id`, {
+    const res = await fetch(API, {
       method: 'POST',
-      headers: { ...headers(), prefer: 'resolution=ignore-duplicates,return=minimal' },
+      headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        level_id: sub.level,
-        device_id: deviceId(),
+        level: sub.level,
+        deviceId: deviceId(),
         moves: Math.max(1, Math.round(sub.moves)),
-        time_ms: Math.max(0, Math.min(86_400_000, Math.round(sub.timeMs))),
+        timeMs: Math.max(0, Math.min(86_400_000, Math.round(sub.timeMs))),
         hints: sub.hints,
       }),
     });
+    // 503 = storage not set up yet; 404 = no API (local dev). Nothing to retry.
+    if (res.status === 503 || res.status === 404) return null;
     if (!res.ok) throw new Error(String(res.status));
-    return true;
+    return parse(await res.json());
   } catch {
     const queue = store.get<Submission[]>(PENDING) ?? [];
     if (!queue.some((q) => q.level === sub.level)) store.set(PENDING, [...queue, sub].slice(-50));
-    return false;
+    return null;
   }
 }
 
 /** Retry any results that failed to send earlier (e.g. while offline). */
 export async function flushPending(): Promise<void> {
-  if (!communityEnabled()) return;
   const queue = store.get<Submission[]>(PENDING) ?? [];
   if (!queue.length) return;
   store.set(PENDING, []);
   for (const sub of queue) await submitResult(sub);
 }
 
-/** Totals for a level, compared against your own moves and time. */
+/** Totals for a level, compared against the given moves and time (no submission). */
 export async function fetchStats(level: string, moves: number, timeMs: number): Promise<CommunityStats | null> {
-  if (!communityEnabled()) return null;
   try {
-    const res = await fetch(`${URL_BASE}/rest/v1/rpc/level_stats`, {
-      method: 'POST',
-      headers: headers(),
-      body: JSON.stringify({ p_level: level, p_moves: Math.round(moves), p_time: Math.round(timeMs) }),
-    });
+    const q = new URLSearchParams({ level, moves: String(Math.round(moves)), time: String(Math.round(timeMs)) });
+    const res = await fetch(`${API}?${q}`);
     if (!res.ok) return null;
-    const j = (await res.json()) as { players: number; avg_moves: number | null; beaten: number };
-    if (!j || !j.players) return null;
-    return { players: Number(j.players), avgMoves: Number(j.avg_moves ?? 0), beaten: Number(j.beaten) };
+    return parse(await res.json());
   } catch {
     return null;
   }
