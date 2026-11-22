@@ -476,7 +476,9 @@ kbd {
   box-shadow: 0 0 0 calc(var(--cell) * 0.2) var(--board-dark), 0 0 0 calc(var(--cell) * 0.2 + 1px) rgba(0, 0, 0, 0.5),
     0 calc(var(--cell) * 0.2 + 6px) 18px rgba(0, 0, 0, 0.18);
   margin: calc(var(--cell) * 0.2 + 2px);
-  touch-action: none;
+  /* The page can still scroll when a finger lands on the board itself;
+     the blocks (touch-action: none) are what you drag. */
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -1896,4 +1898,9 @@ kbd {
   .placed .label {
     display: none;
   }
+}
+
+/* A placed block being dragged stays in the page but invisible (see Board.tsx). */
+.patch.on-board.is-lifting {
+  opacity: 0;
 }
