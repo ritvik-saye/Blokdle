@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { unpack } from '../engine/codec';
-import { answerShown, applyHint, giveUp, isLocked, isSpotless, liftPiece, newGame, placePiece, resetBoard, revealAnswer, rotateInTray, type GameState } from './rules';
+import { answerShown, applyHint, giveUp, isLocked, liftPiece, newGame, placePiece, resetBoard, revealAnswer, rotateInTray, type GameState } from './rules';
 import { shareText } from './share';
 import { PRACTICE } from './sources';
 import { liveStreak, loadStats, recordResult } from './stats';
@@ -14,12 +14,11 @@ function must(r: ReturnType<typeof placePiece>): GameState {
 }
 
 describe('rules', () => {
-  it('a full correct board wins, and placing each block once is 8 moves', () => {
+  it('a full correct board wins, counting one move per placement', () => {
     let g = newGame(P, 'daily');
     for (let i = 0; i < sol.length; i++) g = must(placePiece(P, g, i, sol[i]));
     expect(g.status).toBe('won');
     expect(g.moves).toBe(sol.length);
-    expect(isSpotless(P, g)).toBe(true);
   });
 
   it('refuses overlaps, blockers and out-of-bounds drops without counting a move', () => {
@@ -51,7 +50,7 @@ describe('rules', () => {
     g = must(placePiece(P, g, 0, sol[0]));
     for (let i = 1; i < sol.length; i++) g = must(placePiece(P, g, i, sol[i]));
     expect(g.status).toBe('won');
-    expect(isSpotless(P, g)).toBe(false); // one extra move
+    expect(g.moves).toBe(sol.length + 1); // one extra move
   });
 
   it('rotating in the tray is free', () => {
@@ -155,7 +154,8 @@ describe('share', () => {
     const text = shareText({ puzzle: P, game: g, mode: 'daily', dayNumber: 12, weekday: 3, url: 'https://example.test/' });
     expect(text).toContain('Blokdle #12 · Wed');
     expect(text).toContain('🟩🟩🟩🟩🟩');
-    expect(text).toContain('Spotless');
+    expect(text).toContain('Solved in');
+    expect(text).not.toMatch(/\/\d/); // no "x/8" anywhere
     expect(text).not.toMatch(/\d+,\d+/);
   });
 });

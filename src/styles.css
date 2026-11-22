@@ -1538,7 +1538,7 @@ kbd {
 
 .dist-row {
   display: grid;
-  grid-template-columns: 64px 1fr;
+  grid-template-columns: 84px 1fr;
   align-items: center;
   gap: 10px;
   font-size: 13px;

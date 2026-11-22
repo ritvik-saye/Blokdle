@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import type { DayInfo } from '../engine/calendar';
 import { UNLIMITED_TIERS } from '../engine/specs';
 import type { Puzzle, Tier } from '../engine/types';
-import { isSpotless, type GameState, type Mode } from '../game/rules';
+import type { GameState, Mode } from '../game/rules';
 import { pieceGlyph, shareText } from '../game/share';
 import { formatTime } from '../game/stats';
-import { betterThanPercent, communityEnabled, fetchStats, levelKey, submitResult, type CommunityStats } from '../game/community';
+import { betterThanPercent, fetchStats, levelKey, submitResult, type CommunityStats } from '../game/community';
 import { savedGame } from '../game/useSession';
 import { Countdown } from './Countdown';
 import { Icon } from './Icons';
@@ -37,31 +37,27 @@ export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onRe
   const [copied, setCopied] = useState<'copied' | 'shared' | 'failed' | null>(null);
   const won = game.status === 'won';
   const level = levelKey(mode, puzzle.id, day?.number);
-  const [community, setCommunity] = useState<CommunityStats | null | 'loading'>(() =>
-    communityEnabled() && level ? 'loading' : null,
-  );
+  const [community, setCommunity] = useState<CommunityStats | null>(null);
 
-  // Add this solve to everyone's totals, then compare.
+  // Add this solve to everyone's totals and get the comparison back.
   useEffect(() => {
-    if (!level || !communityEnabled()) return;
+    if (!level) return;
     let live = true;
     (async () => {
-      if (won) await submitResult({ level, moves: game.moves ?? 0, timeMs: game.elapsed, hints: game.hintsUsed });
-      const s = await fetchStats(level, won ? (game.moves ?? 0) : Number.MAX_SAFE_INTEGER, won ? game.elapsed : Number.MAX_SAFE_INTEGER);
+      const s = won
+        ? await submitResult({ level, moves: game.moves ?? 0, timeMs: game.elapsed, hints: game.hintsUsed })
+        : await fetchStats(level, 100_000, 86_400_000);
       if (live) setCommunity(s);
     })();
     return () => {
       live = false;
     };
   }, [level, won]); // eslint-disable-line react-hooks/exhaustive-deps
-  const spotless = isSpotless(puzzle, game);
 
   const revealed = game.revealed === true;
-  const headline = won ? (spotless ? 'Spotless.' : 'Perfect fit.') : revealed ? 'Here’s how it fits.' : 'You gave up.';
+  const headline = won ? 'Perfect fit.' : revealed ? 'Here’s how it fits.' : 'You gave up.';
   const sub = won
-    ? spotless
-      ? 'Every block placed once, never moved.'
-      : 'Every block in its place.'
+    ? 'Every block in its place.'
     : revealed
       ? 'The faded blocks show where everything belonged.'
       : 'The answer is still hidden. Only look if you want to.';
@@ -113,7 +109,6 @@ export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onRe
           <dt>Moves</dt>
           <dd>
             {game.moves ?? 0}
-            <small>/{puzzle.pieces.length}</small>
           </dd>
         </div>
         <div>
@@ -124,9 +119,7 @@ export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onRe
 
       {community && (
         <div className="community" aria-live="polite">
-          {community === 'loading' ? (
-            <p className="community-loading">Comparing with other players…</p>
-          ) : (
+          {
             <>
               {won && (
                 <p className="community-rank">
@@ -144,7 +137,7 @@ export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onRe
                 {community.players === 1 ? 'player' : 'players'} finished
               </p>
             </>
-          )}
+          }
         </div>
       )}
 

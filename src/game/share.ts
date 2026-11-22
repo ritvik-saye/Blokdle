@@ -1,6 +1,6 @@
 import { WEEKDAYS } from '../engine/calendar';
 import type { Puzzle, Tier } from '../engine/types';
-import { isSpotless, type GameState, type Mode } from './rules';
+import type { GameState, Mode } from './rules';
 import { formatTime } from './stats';
 
 /**
@@ -35,7 +35,7 @@ export function shareText(opts: {
   const row = puzzle.pieces.map((_, i) => pieceGlyph(game, i)).join('');
   const outcome =
     game.status === 'won'
-      ? `${isSpotless(puzzle, game) ? 'Spotless' : 'Solved'} in ${formatTime(game.elapsed)} · ${game.moves ?? 0} moves`
+      ? `Solved in ${formatTime(game.elapsed)} · ${game.moves ?? 0} moves`
       : `Gave up · ${game.at.filter(Boolean).length}/${puzzle.pieces.length} blocks placed`;
   const rows = chunk(row, 8);
   return [title, outcome, ...rows, opts.url].join('\n');

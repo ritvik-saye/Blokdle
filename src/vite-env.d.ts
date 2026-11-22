@@ -4,6 +4,6 @@ interface ImportMetaEnv {
   readonly VITE_STRIPE_LINK_MONTHLY?: string;
   readonly VITE_STRIPE_LINK_LIFETIME?: string;
   readonly VITE_ENTITLEMENT_ENDPOINT?: string;
-  readonly VITE_SUPABASE_URL?: string;
-  readonly VITE_SUPABASE_ANON_KEY?: string;
+  /** Optional: where the community stats API lives (default /api/community). */
+  readonly VITE_COMMUNITY_API?: string;
 }

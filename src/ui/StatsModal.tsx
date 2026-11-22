@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { today } from '../engine/calendar';
 import { UNLIMITED_TIERS } from '../engine/specs';
 import { TIERS, type Tier } from '../engine/types';
-import { combine, EXTRA_MOVE_LABELS, formatTime, liveStreak, loadStats, type ModeStats } from '../game/stats';
+import { combine, MOVE_BUCKET_LABELS, formatTime, liveStreak, loadStats, type ModeStats } from '../game/stats';
 import { Modal } from './Modal';
 import { tierLabel } from './TierMark';
 
@@ -74,17 +74,13 @@ export function StatsModal({ onClose, initial = 'daily' }: { onClose: () => void
           <dt>Fastest</dt>
           <dd>{s.bestTime !== null ? formatTime(s.bestTime) : '–'}</dd>
         </div>
-        <div>
-          <dt>Spotless solves</dt>
-          <dd>{s.perfect}</dd>
-        </div>
       </dl>
 
-      <h3 className="dist-title">Extra moves per solve</h3>
+      <h3 className="dist-title">Moves per solve</h3>
       <div className="dist">
         {s.dist.map((v, i) => (
           <div className="dist-row" key={i}>
-            <span className="dist-key">{EXTRA_MOVE_LABELS[i]}</span>
+            <span className="dist-key">{MOVE_BUCKET_LABELS[i]}</span>
             <span className="dist-bar">
               <i style={{ width: `${Math.max(v ? 8 : 0, (v / max) * 100)}%` }} />
               <b>{v}</b>
