@@ -39,7 +39,7 @@ function useDayPuzzle(mode: 'daily' | 'hard', day: DayInfo) {
 function statusLine(g: GameState | null, total: number | undefined) {
   if (!g) return null;
   if (g.status === 'won') return `Solved in ${formatTime(g.elapsed)} · ${g.moves ?? 0} moves`;
-  if (g.status === 'lost') return 'Answer revealed today';
+  if (g.status === 'lost') return 'You gave up on today’s board';
   const placed = g.at.filter(Boolean).length;
   return placed > 0 ? `In progress · ${placed} of ${total ?? '?'} placed` : null;
 }
@@ -96,7 +96,7 @@ export function Home({ onPlay, onHelp, onStats, unlimitedTier, unlimitedLocked }
 
         <button className="today-board" onClick={() => onPlay('daily')} aria-label="Open today's board">
           {daily ? (
-            <Board puzzle={daily} game={dGame ?? newGame(daily, 'daily')} cell={cell} reveal={dGame?.status === 'lost'} dim={!dailyDone && !dGame?.landed.length} />
+            <Board puzzle={daily} game={dGame ?? newGame(daily, 'daily')} cell={cell} reveal={dGame?.status === 'lost' && dGame.revealed === true} dim={!dailyDone && !dGame?.landed.length} />
           ) : (
             <div className="board-skeleton" style={{ width: cell * 8, height: cell * 8 }} />
           )}
@@ -140,7 +140,7 @@ export function Home({ onPlay, onHelp, onStats, unlimitedTier, unlimitedLocked }
               {kGame?.status === 'won'
                 ? `Untied in ${formatTime(kGame.elapsed)}${hardStreak > 1 ? ` · ${hardStreak} in a row` : ''}`
                 : kGame?.status === 'lost'
-                  ? 'Answer revealed. A new one at midnight.'
+                  ? 'You gave up on this one. A new one at midnight.'
                   : 'Same blocks, the most tangled layout of the day. No hints.'}
             </span>
           </span>

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { unpack } from '../engine/codec';
-import { applyHint, giveUp, isLocked, isSpotless, liftPiece, newGame, placePiece, rotateInTray, type GameState } from './rules';
+import { answerShown, applyHint, giveUp, isLocked, isSpotless, liftPiece, newGame, placePiece, resetBoard, revealAnswer, rotateInTray, type GameState } from './rules';
 import { shareText } from './share';
 import { PRACTICE } from './sources';
 import { liveStreak, loadStats, recordResult } from './stats';
@@ -72,9 +72,29 @@ describe('rules', () => {
     expect(isLocked(res.state, 0)).toBe(true);
   });
 
-  it('revealing the answer is the only way to end unsolved', () => {
+  it('giving up ends the game but keeps the answer hidden until asked', () => {
     const g = giveUp(must(placePiece(P, newGame(P, 'daily'), 0, sol[0])));
     expect(g.status).toBe('lost');
+    expect(answerShown(g)).toBe(false);
+    const shown = revealAnswer(g);
+    expect(answerShown(shown)).toBe(true);
+    // can't reveal a game that's still being played
+    expect(answerShown(revealAnswer(newGame(P, 'daily')))).toBe(false);
+  });
+
+  it('reset clears every block except hinted ones, without adding moves', () => {
+    let g = newGame(P, 'daily');
+    g = must(placePiece(P, g, 1, sol[1]));
+    g = must(placePiece(P, g, 2, { r: 3, c: 0, w: 2, h: 2 }));
+    g = applyHint(P, g, [0, 1, 2, 3, 4])!.state; // pins the 3×3, bumping the 2×2
+    g = must(placePiece(P, g, 3, sol[3]));
+    const moves = g.moves;
+    const r = resetBoard(g)!;
+    expect(r.at[0]).toEqual(sol[0]); // hinted block stays
+    expect(r.at.filter(Boolean)).toHaveLength(1);
+    expect(r.moves).toBe(moves);
+    expect(r.status).toBe('playing');
+    expect(resetBoard(r)).toBeNull(); // nothing left to clear
   });
 });
 

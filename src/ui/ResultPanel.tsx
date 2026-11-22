@@ -18,6 +18,7 @@ interface Props {
   tier: Tier;
   day: DayInfo | null;
   onWalkthrough?: () => void;
+  onReveal: () => void;
   onNext: () => void;
   onPlay: (mode: Mode, tier?: Tier) => void;
   onStats: () => void;
@@ -32,7 +33,7 @@ const GLYPH_CLASS: Record<string, string> = {
   '⬛': 'g-miss',
 };
 
-export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onNext, onPlay, onStats }: Props) {
+export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onReveal, onNext, onPlay, onStats }: Props) {
   const [copied, setCopied] = useState<'copied' | 'shared' | 'failed' | null>(null);
   const won = game.status === 'won';
   const level = levelKey(mode, puzzle.id, day?.number);
@@ -55,12 +56,15 @@ export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onNe
   }, [level, won]); // eslint-disable-line react-hooks/exhaustive-deps
   const spotless = isSpotless(puzzle, game);
 
-  const headline = won ? (spotless ? 'Spotless.' : 'Perfect fit.') : 'Here’s how it fits.';
+  const revealed = game.revealed === true;
+  const headline = won ? (spotless ? 'Spotless.' : 'Perfect fit.') : revealed ? 'Here’s how it fits.' : 'You gave up.';
   const sub = won
     ? spotless
       ? 'Every block placed once, never moved.'
       : 'Every block in its place.'
-    : 'The faded blocks show where everything belonged.';
+    : revealed
+      ? 'The faded blocks show where everything belonged.'
+      : 'The answer is still hidden. Only look if you want to.';
 
   const share = async () => {
     const text = shareText({
@@ -149,6 +153,15 @@ export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onNe
           <span key={i} className={`glyph ${GLYPH_CLASS[pieceGlyph(game, i)]}`} style={{ animationDelay: `${i * 45}ms` }} />
         ))}
       </div>
+
+      {!won && !revealed && (
+        <div className="result-actions reveal-row">
+          <button className="btn" onClick={onReveal}>
+            <Icon name="eye" size={18} />
+            Show the answer
+          </button>
+        </div>
+      )}
 
       <div className="result-actions">
         {mode !== 'practice' && (

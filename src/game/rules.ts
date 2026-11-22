@@ -8,7 +8,8 @@ export type Status = 'playing' | 'won' | 'lost';
  * Everything needed to resume a game exactly where it was left.
  * Rules: there are no limits. Place, move and pick up blocks as often as you
  * like; a full board is the win. Moves and time are the score. The only way a
- * game ends unsolved is choosing to reveal the answer.
+ * game ends unsolved is giving up, and even then the answer stays hidden until
+ * the player asks to see it.
  */
 export interface GameState {
   puzzleId: string;
@@ -33,6 +34,8 @@ export interface GameState {
   sig: string;
   /** Every placement, move or lift counts as one move. Perfect = one per block. */
   moves: number;
+  /** After giving up: has the player asked to see the answer? */
+  revealed?: boolean;
 }
 
 export function newGame(p: Puzzle, mode: Mode): GameState {
@@ -164,10 +167,33 @@ function settle(p: Puzzle, g: GameState): GameState {
 /** A spotless solve: every block placed once, no hints. */
 export const isSpotless = (p: Puzzle, g: GameState) => g.status === 'won' && g.hintsUsed === 0 && (g.moves ?? 0) <= p.pieces.length;
 
+/** Give up: the game ends unsolved. The answer is NOT shown (see revealAnswer). */
 export function giveUp(g: GameState): GameState {
   if (g.status !== 'playing') return g;
   const next = clone(g);
   next.status = 'lost';
+  next.revealed = false;
+  return next;
+}
+
+/** After giving up, show the answer, only because the player asked. */
+export function revealAnswer(g: GameState): GameState {
+  if (g.status !== 'lost' || g.revealed) return g;
+  return { ...clone(g), revealed: true };
+}
+
+/** Is the answer visible on the board? */
+export const answerShown = (g: GameState) => g.status === 'lost' && g.revealed === true;
+
+/**
+ * Clear the board: every block goes back to the tray except blocks pinned by a
+ * hint. Doesn't add to the move count; returns null if there's nothing to clear.
+ */
+export function resetBoard(g: GameState): GameState | null {
+  if (g.status !== 'playing') return null;
+  if (!g.at.some((pl, i) => pl && !g.hinted[i])) return null;
+  const next = clone(g);
+  next.at = next.at.map((pl, i) => (next.hinted[i] ? pl : null));
   return next;
 }
 
