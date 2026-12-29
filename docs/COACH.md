@@ -16,8 +16,8 @@ in the page on Blokdle's own engine (`src/game/coach.ts`):
 | `explain_solution` | The solver's steps in order, each with the reason that forces it |
 | `explain_spot` | Why one block can or can't go at one spot |
 
-`src/engine/explain.ts` turns the solver's ruled-out spots into reasons ("then
-nothing can cover row 2, column 2"). When no short reason exists, the tool says so.
+`src/engine/explain.ts` turns the solver's ruled-out spots into reasons ("every way
+to cover row 2, column 2 leaves a gap the other blocks can't fill"). When no short reason exists, the tool says so.
 
 It never appears before the answer is out, so it can't spoil a board or replace a
 hint.

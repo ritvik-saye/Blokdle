@@ -69,7 +69,16 @@ function words({ puzzle }: { puzzle: Puzzle }) {
   const block = (p: number) => `${PATCH_NAMES[p] ?? ''} ${shapeName(puzzle.pieces[p])}`.trim();
   const square = (i: number) => `row ${Math.floor(i / puzzle.w) + 1}, column ${(i % puzzle.w) + 1}`;
   const placed = (s: Placement) => `the ${block(s.p)} is forced into ${placeName(s.place)}`;
-  const ending = (e: DeadEnd) => (e.kind === 'piece' ? `the ${block(e.p)} has nowhere left to go` : `nothing can cover ${square(e.cell)}`);
+  const ending = (e: DeadEnd) => {
+    const orEarlier = e.because === 'gap-or-ruled-out' ? ', or was already ruled out' : '';
+    if (e.kind === 'piece')
+      return e.because === 'no-room'
+        ? `there is no room left for the ${block(e.p)}`
+        : `every spot left for the ${block(e.p)} leaves a gap the other blocks can’t fill${orEarlier}`;
+    return e.because === 'no-room'
+      ? `no remaining block fits over ${square(e.cell)}`
+      : `every way to cover ${square(e.cell)} leaves a gap the other blocks can’t fill${orEarlier}`;
+  };
 
   const reason = (r: Reason): string => {
     switch (r.kind) {

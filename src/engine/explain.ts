@@ -7,8 +7,14 @@ import type { Place, Puzzle } from './types';
  * instead of making one up.
  */
 
-/** What finally goes wrong: a piece with nowhere to go, or a square nothing can cover. */
-export type DeadEnd = { kind: 'piece'; p: number } | { kind: 'cell'; cell: number };
+/**
+ * What finally goes wrong: a piece with nowhere to go, or a square nothing can cover.
+ * `because` says how strictly: no room at all, or room only where it leaves a gap the
+ * other pieces can't fill (`gap`) or where it was ruled out earlier (`gap-or-ruled-out`).
+ */
+export type DeadEnd = ({ kind: 'piece'; p: number } | { kind: 'cell'; cell: number }) & {
+  because: 'no-room' | 'gap' | 'gap-or-ruled-out';
+};
 
 export type Reason =
   /** It leaves the board, or covers a blocker or a placed piece. */
@@ -71,13 +77,27 @@ function badPocket(s: State): number[] | null {
   return pockets(s).find((g) => !sums[g.length]) ?? null;
 }
 
+/** Is there bare room for piece `p`, over `cell` if given, whatever that does to the rest? */
+function hasRoom(s: State, p: number, cell?: number): boolean {
+  const { a, b } = s.pieces[p];
+  for (const [w, h] of [[a, b], [b, a]])
+    for (let r = 0; r + h <= s.h; r++)
+      for (let c = 0; c + w <= s.w; c++) {
+        const cells = cellsOf(s.w, { r, c, w, h });
+        if ((cell === undefined || cells.includes(cell)) && cells.every((i) => s.occ[i] === -1)) return true;
+      }
+  return false;
+}
+
 function deadEnd(s: State): DeadEnd | null {
+  const because = (room: boolean) => (!room ? 'no-room' : s.elim.size ? 'gap-or-ruled-out' : 'gap');
   const cands = candidates(s);
   const p = cands.findIndex((list, i) => !s.placed[i] && list.length === 0);
-  if (p >= 0) return { kind: 'piece', p };
+  if (p >= 0) return { kind: 'piece', p, because: because(hasRoom(s, p)) };
   const covered = new Set(cands.flat().flatMap((c) => cellsOf(s.w, c)));
   const cell = s.occ.findIndex((v, i) => v === -1 && !covered.has(i));
-  return cell >= 0 ? { kind: 'cell', cell } : null;
+  if (cell < 0) return null;
+  return { kind: 'cell', cell, because: because(s.pieces.some((_, i) => !s.placed[i] && hasRoom(s, i, cell))) };
 }
 
 /** Why piece `p` can't go at `place` in state `s`. Doesn't change `s`. */

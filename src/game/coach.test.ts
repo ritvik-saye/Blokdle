@@ -54,6 +54,16 @@ describe('explanations', () => {
 });
 
 describe('coach', () => {
+  it('doesn’t claim a square is uncoverable when a block fits there but leaves a gap', async () => {
+    // Daily No. 39: with the red 3×4 top right, the 2×2 still fits over the top left square.
+    const blocks = [10, 11, 16, 24, 32, 45];
+    const { first } = countSolutions(8, 8, blocks, P.pieces, 1);
+    const p = { ...P, blocks, solution: first! };
+    const board = { puzzle: p, game: newGame(p, 'daily'), steps: [] };
+    const text = await coachTools(board).callTool('explain_spot', { block: '3×4', row: 1, column: 5, direction: 'wide' });
+    expect(text).toContain('every way to cover row 1, column 1 leaves a gap the other blocks can’t fill');
+  });
+
   it('stays away until the answer is out', () => {
     const g = newGame(P, 'daily');
     expect(canCoach('daily', g)).toBe(false);
