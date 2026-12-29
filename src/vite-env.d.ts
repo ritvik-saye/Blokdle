@@ -9,4 +9,9 @@ interface ImportMetaEnv {
   readonly VITE_ENTITLEMENT_ENDPOINT?: string;
   /** Optional: where the community stats API lives (default /api/community). */
   readonly VITE_COMMUNITY_API?: string;
+  /** TensorPass site key (tpk_…) that switches the AI coach on (see docs/COACH.md). */
+  readonly VITE_TENSORPASS_SITE_KEY?: string;
 }
+
+/** Defines <aiconnect-chat>. The package ships no types. */
+declare module '@tensorpass/aiconnect-elements/aiconnect-elements.js';

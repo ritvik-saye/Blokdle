@@ -21,6 +21,7 @@ import {
   type GameState,
   type Mode,
 } from '../game/rules';
+import { canCoach } from '../game/coach';
 import { formatTime } from '../game/stats';
 import { useSession } from '../game/useSession';
 import { Board, type Ghost } from './Board';
@@ -34,6 +35,7 @@ import { Tray } from './Tray';
 import { HouseAd } from './HouseAd';
 import { loadAds, showRewardedAd } from '../game/ads';
 import { hasUnlimited } from '../game/billing';
+import { Coach, COACH_ON } from './Coach';
 import { Walkthrough } from './Walkthrough';
 import { TierMark, unlimitedLabel } from './TierMark';
 
@@ -147,6 +149,8 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
   const [kb, setKb] = useState<{ piece: number; r: number; c: number; turned: boolean } | null>(null);
   const [menu, setMenu] = useState(false);
   const [walk, setWalk] = useState(false);
+  const [coach, setCoach] = useState(false);
+  const closeCoach = useCallback(() => setCoach(false), []);
   const [celebrate, setCelebrate] = useState(false);
   const [showResult, setShowResult] = useState(game.status !== 'playing');
   const [sound, setSound] = useState(soundEnabled());
@@ -810,6 +814,7 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
               tier={tier}
               day={day}
               onWalkthrough={steps && (game.status === 'won' || shown) ? () => setWalk(true) : undefined}
+              onCoach={COACH_ON && steps && canCoach(mode, game) ? () => setCoach(true) : undefined}
               onReveal={showAnswer}
               onNext={() => {
                 setShowResult(false);
@@ -874,6 +879,7 @@ function Play({ puzzle, game, steps, mode, tier, day, commit, onNext, onRestart,
         />
       )}
       {walk && steps && <Walkthrough puzzle={puzzle} steps={steps} onClose={() => setWalk(false)} />}
+      {coach && steps && <Coach puzzle={puzzle} game={game} steps={steps} onClose={closeCoach} />}
     </div>
   );
 }

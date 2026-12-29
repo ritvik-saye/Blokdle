@@ -1559,6 +1559,43 @@ kbd {
   text-align: center;
 }
 
+/* ───────────── Coach ───────────── */
+.coach {
+  --aic-font: var(--sans);
+  --aic-ink: var(--ink);
+  --aic-muted: var(--ink-2);
+  --aic-surface: var(--paper);
+  --aic-ground: var(--paper-deep);
+  --aic-border: var(--rule);
+  --aic-accent: var(--btn-bg);
+  --aic-accent-ink: var(--btn-fg);
+  --aic-focus: var(--accent);
+  --aic-field-edge: var(--ink-3);
+  --aic-radius: 12px;
+  --aic-inline-height: min(560px, 68dvh);
+}
+
+:root[data-theme='hard'] .coach {
+  --aic-danger: #ff8a7a;
+}
+
+.coach-wait {
+  min-height: 160px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.coach-note {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.coach-note a {
+  color: inherit;
+}
+
 /* ───────────── Loading / messages ───────────── */
 .screen-msg {
   min-height: 70dvh;

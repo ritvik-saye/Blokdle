@@ -1,4 +1,4 @@
-type Name = 'back' | 'more' | 'hint' | 'stats' | 'help' | 'close' | 'share' | 'arrow' | 'sound' | 'mute' | 'reset' | 'flag' | 'eye';
+type Name = 'back' | 'more' | 'hint' | 'stats' | 'help' | 'close' | 'share' | 'arrow' | 'sound' | 'mute' | 'reset' | 'flag' | 'eye' | 'chat';
 
 const paths: Record<Name, string> = {
   back: 'M15 5l-7 7 7 7',
@@ -13,6 +13,7 @@ const paths: Record<Name, string> = {
   mute: 'M4 10v4h4l5 4V6L8 10H4zM17 10l4 4M21 10l-4 4',
   reset: 'M4 12a8 8 0 1 0 2.4-5.7M4 4v4.3h4.3',
   flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
+  chat: 'M4 5h16v11H11l-5 4v-4H4z',
   eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
 };
 

@@ -17,3 +17,6 @@ export const PATCHES = [
 ];
 
 export const patchColor = (i: number) => PATCHES[i % PATCHES.length];
+
+/** What players would call the first eight colours, in the same order (used by the coach). */
+export const PATCH_NAMES = ['red', 'teal', 'gold', 'dark blue', 'pink', 'green', 'coral', 'light blue'];

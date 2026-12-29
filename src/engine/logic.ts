@@ -35,7 +35,7 @@ export type LogicStep =
 
 type Status = 'solved' | 'contradiction' | 'stuck' | 'limit';
 
-class State {
+export class State {
   occ: Int16Array; // -2 knot, -1 empty, >=0 piece index
   placed: Uint8Array;
   placedCount: number;
@@ -82,7 +82,7 @@ function ensureBuffers(n: number) {
   }
 }
 
-function subsetSums(areas: number[], max: number): Uint8Array {
+export function subsetSums(areas: number[], max: number): Uint8Array {
   const ok = new Uint8Array(max + 1);
   ok[0] = 1;
   for (const a of areas) for (let s = max; s >= a; s--) if (ok[s - a]) ok[s] = 1;
@@ -94,7 +94,7 @@ function candKey(n: number, p: number, vertical: number, cell: number) {
 }
 
 /** All legal placements per piece in the current state. */
-function candidates(s: State): Cand[][] {
+export function candidates(s: State): Cand[][] {
   const { w, h, pieces, occ } = s;
   const n = w * h;
   ensureBuffers(n);
@@ -203,7 +203,7 @@ function pocketsOk(s: State, r: number, c: number, ow: number, oh: number, sums:
 const toPlace = (c: Cand): Place => ({ r: c.r, c: c.c, w: c.w, h: c.h });
 
 /** Apply direct deductions until stuck. Optionally stop after `maxPlacements`. */
-function propagate(s: State, maxPlacements: number, log?: LogicStep[]): Status {
+export function propagate(s: State, maxPlacements: number, log?: LogicStep[]): Status {
   let placedHere = 0;
   const n = s.w * s.h;
   for (;;) {

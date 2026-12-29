@@ -19,6 +19,7 @@ interface Props {
   tier: Tier;
   day: DayInfo | null;
   onWalkthrough?: () => void;
+  onCoach?: () => void;
   onReveal: () => void;
   onNext: () => void;
   onPlay: (mode: Mode, tier?: Tier) => void;
@@ -26,7 +27,7 @@ interface Props {
 }
 
 
-export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onReveal, onNext, onPlay, onStats }: Props) {
+export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onCoach, onReveal, onNext, onPlay, onStats }: Props) {
   const [copied, setCopied] = useState<'copied' | 'shared' | 'failed' | null>(null);
   const won = game.status === 'won';
   const level = levelKey(mode, puzzle.id, day?.number);
@@ -153,6 +154,12 @@ export function ResultPanel({ puzzle, game, mode, tier, day, onWalkthrough, onRe
         {onWalkthrough && (
           <button className="btn" onClick={onWalkthrough}>
             How it fits
+          </button>
+        )}
+        {onCoach && (
+          <button className="btn" onClick={onCoach}>
+            <Icon name="chat" size={18} />
+            Ask the coach
           </button>
         )}
       </div>
